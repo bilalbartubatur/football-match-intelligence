@@ -14,10 +14,10 @@ class CornerForecast:
 
 
 class HistoricalCornerModel:
-    """Simple shrunk home/away for-and-against baseline.
+    """Shrunk home/away for-and-against baseline.
 
-    The prior is a league average computed from the supplied training window only.
-    Dispersion is provisional and should be tuned inside each training window.
+    Dispersion is a provisional starting assumption, not a fitted parameter.
+    It must be tuned using training data only before any serious evaluation.
     """
 
     def __init__(self, prior_weight: float = 5.0, dispersion: float = 0.18):
@@ -37,32 +37,27 @@ class HistoricalCornerModel:
         self.league_away = float(history["away_corners"].mean())
         return self
 
-    def _shrunk(self, observed: float, count: int, prior: float) -> float:
-        return (observed + self.prior_weight * prior) / (count + self.prior_weight)
-
-    def _team_rates(self, team: str) -> tuple[float, float]:
-        assert self.history is not None
-        home = self.history[self.history["home_team"] == team]
-        away = self.history[self.history["away_team"] == team]
-        home_for = self._shrunk(float(home["home_corners"].sum()), len(home), self.league_home)
-        home_against = self._shrunk(float(home["away_corners"].sum()), len(home), self.league_away)
-        away_for = self._shrunk(float(away["away_corners"].sum()), len(away), self.league_away)
-        away_against = self._shrunk(float(away["home_corners"].sum()), len(away), self.league_home)
-        return (home_for, home_against) if len(home) >= len(away) else (away_for, away_against)
+    def _rate(self, values: pd.Series, prior: float) -> float:
+        return float((values.sum() + self.prior_weight * prior)
+                     / (len(values) + self.prior_weight))
 
     def predict(self, home_team: str, away_team: str, lines=(8.5, 9.5, 10.5)) -> CornerForecast:
         if self.history is None:
             raise RuntimeError("Call fit() before predict().")
-        h_for, h_against = self._team_rates(home_team)
-        a_for, a_against = self._team_rates(away_team)
-        home_mean = max(0.1, (h_for + a_against) / 2)
-        away_mean = max(0.1, (a_for + h_against) / 2)
+        h = self.history[self.history["home_team"] == home_team]
+        a = self.history[self.history["away_team"] == away_team]
+        # Expected home corners: home team's home attack vs away team's away defence.
+        home_for = self._rate(h["home_corners"], self.league_home)
+        away_against = self._rate(a["home_corners"], self.league_home)
+        # Expected away corners: away team's away attack vs home team's home defence.
+        away_for = self._rate(a["away_corners"], self.league_away)
+        home_against = self._rate(h["away_corners"], self.league_away)
+        home_mean = max(0.1, (home_for + away_against) / 2)
+        away_mean = max(0.1, (away_for + home_against) / 2)
         total = home_mean + away_mean
         probabilities = {}
-        # Moment-matched negative binomial approximation to total corners.
         size = 1.0 / self.dispersion
-        p = size / (size + total * (1.0 + self.dispersion))
+        p = size / (size + total)
         for line in lines:
-            threshold = int(np.floor(line))
-            probabilities[float(line)] = float(1.0 - nbinom.cdf(threshold, size, p))
+            probabilities[float(line)] = float(1.0 - nbinom.cdf(int(np.floor(line)), size, p))
         return CornerForecast(home_mean, away_mean, total, probabilities)

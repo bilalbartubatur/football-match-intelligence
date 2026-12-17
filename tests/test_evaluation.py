@@ -22,6 +22,22 @@ def test_same_date_fixtures_are_predicted_from_prior_dates_only():
         {"date": same_day, "home_team": "B", "away_team": "C",
          "home_corners": 3, "away_corners": 5},
     ])
-    result = walk_forward(pd.DataFrame(rows), min_history=30)
-    assert len(result) == 2
-    assert result.iloc[0].date == result.iloc[1].date
+    frame = pd.DataFrame(rows)
+
+    result = walk_forward(frame, min_history=30)
+    same_day_result = result[result["date"] == same_day]
+    assert len(same_day_result) == 2
+
+    # Changing outcomes from this date must not change predictions for this date.
+    changed = frame.copy()
+    same_day_mask = changed["date"] == same_day
+    changed.loc[same_day_mask, "home_corners"] = [100, 200]
+    changed.loc[same_day_mask, "away_corners"] = [150, 250]
+    changed_result = walk_forward(changed, min_history=30)
+    changed_same_day_result = changed_result[changed_result["date"] == same_day]
+
+    columns = ["predicted_total_corners", "over_probability"]
+    pd.testing.assert_frame_equal(
+        same_day_result[columns].reset_index(drop=True),
+        changed_same_day_result[columns].reset_index(drop=True),
+    )

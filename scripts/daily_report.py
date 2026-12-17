@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-import csv
 import io
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -41,7 +40,7 @@ def main() -> None:
         ["date", "home_team", "away_team", "home_corners", "away_corners"]
     ].sort_values("date")
 
-    now = pd.Timestamp(datetime.now(timezone.utc)).normalize()
+    now = pd.Timestamp(datetime.now(UTC)).normalize()
     history = history[history.date < now]
     if len(history) < 30:
         raise RuntimeError(f"Only {len(history)} usable historical matches; need at least 30.")

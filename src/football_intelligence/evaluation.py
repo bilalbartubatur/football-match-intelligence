@@ -34,7 +34,7 @@ def summarize(results: pd.DataFrame) -> dict:
     if results.empty:
         return {"matches_evaluated": 0}
     return {
-        "matches_evaluated": int(len(results)),
+        "matches_evaluated": len(results),
         "mae_total_corners": mae(results.actual_total_corners, results.predicted_total_corners),
         "rmse_total_corners": rmse(results.actual_total_corners, results.predicted_total_corners),
     }

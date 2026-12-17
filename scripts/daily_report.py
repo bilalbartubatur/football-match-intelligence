@@ -53,7 +53,7 @@ def main() -> None:
     lines = [
         "# Premier League — otomatik korner raporu",
         "",
-        f"Üretim zamanı (UTC): {datetime.now(timezone.utc):%Y-%m-%d %H:%M}",
+        f"Üretim zamanı (UTC): {datetime.now(UTC):%Y-%m-%d %H:%M}",
         f"Kaynak: [open-matchday]({BASE}/results_2627.csv) — ücretsiz, API anahtarsız.",
         f"Kullanılan geçmiş maç: {len(history)}",
         "",

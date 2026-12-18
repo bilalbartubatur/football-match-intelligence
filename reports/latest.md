@@ -1,6 +1,6 @@
 # Premier League — otomatik korner raporu
 
-Üretim zamanı (UTC): 2026-12-17 20:56
+Üretim zamanı (UTC): 2026-12-18 13:56
 Kaynak: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv) — ücretsiz, API anahtarsız.
 Kullanılan geçmiş maç: 150
 

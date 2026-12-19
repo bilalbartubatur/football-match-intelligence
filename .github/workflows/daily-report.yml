@@ -37,10 +37,12 @@ jobs:
       - name: Publish report without rebase conflicts
         run: |
           cp reports/latest.md "$RUNNER_TEMP/latest-report.md"
+          cp reports/paper_predictions.csv "$RUNNER_TEMP/paper-predictions.csv"
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
             cp "$RUNNER_TEMP/latest-report.md" reports/latest.md
+            cp "$RUNNER_TEMP/paper-predictions.csv" reports/paper_predictions.csv
             git add reports/latest.md reports/paper_predictions.csv
             if git diff --cached --quiet; then
               exit 0

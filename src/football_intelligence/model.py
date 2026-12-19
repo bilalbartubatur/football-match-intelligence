@@ -61,12 +61,12 @@ class HistoricalTeamCountModel:
         self.dispersion = self.min_dispersion
 
     def fit(self, history: pd.DataFrame) -> HistoricalTeamCountModel:
+        if history.empty:
+            raise ValueError("Training history is empty.")
         required = {"date", "home_team", "away_team", self.home_column, self.away_column}
         missing = required - set(history.columns)
         if missing:
             raise ValueError(f"Training history missing columns: {sorted(missing)}")
-        if history.empty:
-            raise ValueError("Training history is empty.")
 
         frame = history[list(required)].copy()
         frame["date"] = pd.to_datetime(frame["date"], utc=True, errors="coerce")

@@ -15,6 +15,7 @@ ALIASES = {
     "manchester city": "man city",
     "manchester united": "man utd",
     "nottingham forest": "nottm forest",
+    "nott m forest": "nottm forest",
     "tottenham hotspur": "spurs",
     "afc bournemouth": "bournemouth",
     "bournemouth afc": "bournemouth",
@@ -105,6 +106,8 @@ class UKOddsClient:
         ]
 
     def total_corner_odds(self, event_id: str) -> list[dict]:
+        if not re.fullmatch(r"evt_[A-Za-z0-9]+", str(event_id)):
+            raise ValueError("Invalid odds-provider event ID.")
         payload = self._get_json(
             f"/v1/football/events/{event_id}/odds",
             {
@@ -136,7 +139,9 @@ class UKOddsClient:
                 match = re.match(r"^(over|under)\s+([0-9]+(?:\.[0-9]+)?)$", selection_name, re.IGNORECASE)
                 if not match:
                     continue
-                line_value = selection.get("line", match.group(2))
+                line_value = selection.get("line")
+                if line_value in (None, ""):
+                    line_value = match.group(2)
                 try:
                     line = float(line_value)
                     odds = float(selection.get("odds"))

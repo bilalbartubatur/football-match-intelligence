@@ -151,7 +151,6 @@ def format_forecast(forecast, line: float) -> str:
 def main() -> None:
     now = datetime.now(UTC)
     today = pd.Timestamp(now.date(), tz="UTC")
-    report_end = today + pd.Timedelta(days=LOOKAHEAD_DAYS)
 
     raw_results = read_csv(RESULTS_URL)
     raw_fixtures = read_csv(FIXTURES_URL)
@@ -177,8 +176,8 @@ def main() -> None:
         history, coverage = prepare_stat_history(
             raw_results, config["home"], config["away"], today
         )
-        histories[name] = history
         if len(history) < MIN_HISTORY:
+            histories[name] = (history, coverage)
             continue
         model = HistoricalTeamCountModel(config["home"], config["away"]).fit(history)
         models[name] = model
@@ -189,7 +188,6 @@ def main() -> None:
             home_column=config["home"],
             away_column=config["away"],
         )
-        backtests[name] = backtest
         diagnostics[name] = summarize(backtest)
         coverage["backtest_matches"] = diagnostics[name].get("matches_evaluated", 0)
         coverage["model_dispersion"] = model.dispersion
@@ -321,6 +319,15 @@ def main() -> None:
             f"- Zaman sıralı test maç sayısı: {result.get('matches_evaluated', 0)}",
         ]
         if result.get("matches_evaluated", 0):
+            model_beats_baseline = (
+                result.get("matches_evaluated", 0) >= MIN_BACKTEST_MATCHES
+                and result.get("mae_total", float("inf")) < result.get("baseline_mae_total", float("-inf"))
+                and result.get("rmse_total", float("inf")) < result.get("baseline_rmse_total", float("-inf"))
+                and result.get("brier_over", float("inf")) < result.get("baseline_brier_over", float("-inf"))
+                and result.get("log_loss_over", float("inf")) < result.get("baseline_log_loss_over", float("-inf"))
+            )
+            status = "lig ortalaması baseline'ını geçti" if model_beats_baseline else "baseline'ı geçemedi veya yeterli test örneği yok"
+            lines.append(f"- Baseline karşılaştırması: {status}.")
             lines += [
                 f"- MAE / RMSE: {result.get('mae_total', float('nan')):.3f} / {result.get('rmse_total', float('nan')):.3f}",
                 f"- Lig ortalaması MAE / RMSE: {result.get('baseline_mae_total', float('nan')):.3f} / {result.get('baseline_rmse_total', float('nan')):.3f}",

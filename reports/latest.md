@@ -1,6 +1,6 @@
 # Premier League — maç istatistikleri araştırma raporu
 
-Üretim zamanı: 2026-12-19 10:12 UTC
+Üretim zamanı: 2026-12-19 10:15 UTC
 Kapsam: yalnızca Premier League 2026/27; üretim anından sonraki 7 gün.
 Sonuç verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv)
 Fikstür verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/fixtures_2627.csv)
@@ -26,6 +26,7 @@ Kaynakta son tamamlanmış maç tarihi: 2026-12-14 (5 gün önce).
 | 21.12.2026 | 21.12 23:00 | 21.12 20:00 | Chelsea – Aston Villa | 5.7/4.3 (9.9; P(>9.5) 52.6%; nH/nA 8/7) | 16.0/13.1 (29.1; P(>23.5) 84.2%; nH/nA 8/7) | 5.4/4.3 (9.7; P(>8.5) 62.4%; nH/nA 8/7) |
 
 Saatler kaynak dosyanın sabit UTC+1 saatinden Türkiye ve İngiltere yerel saatlerine çevrilmiştir. Resmî fikstür değişiklikleri ayrıca kontrol edilmelidir.
+nH/nA, ev sahibi takımın iç saha ve deplasman takımının deplasman maç sayısıdır. Olasılıklar henüz kalibre edilmiş bahis olasılıkları değildir.
 
 ## Gerçek maç toplam korner oranları
 
@@ -33,7 +34,7 @@ Saatler kaynak dosyanın sabit UTC+1 saatinden Türkiye ve İngiltere yerel saat
 
 - Bu rapor çalışmasında doğrulanmış bookmaker oranı alınamadı.
 
-Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/alt fiyatlarından hesaplanır. Model olasılıkları doğrulanmış bahis avantajı değildir; bu tablo tek başına bahis kararı oluşturmaz.
+Yalnızca zaman damgası son bir saat içinde olan fiyatlar gösterilir. Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/alt fiyatlarından hesaplanır. Model olasılıkları doğrulanmış bahis avantajı değildir; bu tablo tek başına bahis kararı oluşturmaz.
 
 ## İleriye dönük kâğıt üzerinde test
 
@@ -56,7 +57,7 @@ Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/al
 ### Korner
 - Geçerli geçmiş maç: 150 / 150
 - Zaman sıralı test maç sayısı: 120
-- Baseline karşılaştırması: baseline'ı geçemedi veya yeterli test örneği yok.
+- Baseline karşılaştırması: lig ortalaması karşılaştırmasını geçemedi.
 - MAE / RMSE: 2.705 / 3.481
 - Lig ortalaması MAE / RMSE: 2.683 / 3.444
 - Negatif binom Brier / Log Loss: 0.2580 / 0.7094
@@ -67,7 +68,7 @@ Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/al
 ### Şut
 - Geçerli geçmiş maç: 150 / 150
 - Zaman sıralı test maç sayısı: 120
-- Baseline karşılaştırması: baseline'ı geçemedi veya yeterli test örneği yok.
+- Baseline karşılaştırması: lig ortalamasını geçti, Poisson karşılaştırmasını geçemedi.
 - MAE / RMSE: 4.414 / 5.297
 - Lig ortalaması MAE / RMSE: 4.444 / 5.384
 - Negatif binom Brier / Log Loss: 0.1729 / 0.5287
@@ -78,7 +79,7 @@ Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/al
 ### İsabetli şut
 - Geçerli geçmiş maç: 150 / 150
 - Zaman sıralı test maç sayısı: 120
-- Baseline karşılaştırması: baseline'ı geçemedi veya yeterli test örneği yok.
+- Baseline karşılaştırması: lig ortalamasını geçti, Poisson karşılaştırmasını geçemedi.
 - MAE / RMSE: 2.429 / 2.970
 - Lig ortalaması MAE / RMSE: 2.446 / 2.988
 - Negatif binom Brier / Log Loss: 0.2484 / 0.6899

@@ -1,6 +1,6 @@
 import pandas as pd
 
-from football_intelligence.evaluation import walk_forward
+from football_intelligence.evaluation import summarize, walk_forward
 
 
 def test_same_date_fixtures_are_predicted_from_prior_dates_only():
@@ -27,6 +27,8 @@ def test_same_date_fixtures_are_predicted_from_prior_dates_only():
     result = walk_forward(frame, min_history=30)
     same_day_result = result[result["date"] == same_day]
     assert len(same_day_result) == 2
+    assert "baseline_total_corners" in same_day_result.columns
+    assert summarize(result)["matches_evaluated"] == len(result)
 
     # Changing outcomes from this date must not change predictions for this date.
     changed = frame.copy()

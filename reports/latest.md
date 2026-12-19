@@ -1,6 +1,6 @@
 # Premier League — maç istatistikleri araştırma raporu
 
-Üretim zamanı: 2026-12-19 10:16 UTC
+Üretim zamanı: 2026-12-19 13:16 UTC
 Kapsam: yalnızca Premier League 2026/27; üretim anından sonraki 7 gün.
 Sonuç verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv)
 Fikstür verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/fixtures_2627.csv)
@@ -14,7 +14,6 @@ Kaynakta son tamamlanmış maç tarihi: 2026-12-14 (5 gün önce).
 
 | Tarih | Türkiye saati | İngiltere saati | Maç | Korner: ev/deplasman (toplam; üst olasılığı) | Şut: ev/deplasman (toplam; üst olasılığı) | İsabetli şut: ev/deplasman (toplam; üst olasılığı) |
 |---|---:|---:|---|---:|---:|---:|
-| 19.12.2026 | 19.12 15:30 | 19.12 12:30 | Brentford – Newcastle | 5.1/4.6 (9.6; P(>9.5) 49.0%; nH/nA 8/7) | 15.1/12.3 (27.5; P(>23.5) 76.1%; nH/nA 8/7) | 4.8/3.8 (8.7; P(>8.5) 49.6%; nH/nA 8/7) |
 | 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Bournemouth – Coventry | 5.4/4.0 (9.5; P(>9.5) 46.8%; nH/nA 8/7) | 17.0/11.5 (28.6; P(>23.5) 81.7%; nH/nA 8/7) | 5.5/3.4 (8.9; P(>8.5) 52.3%; nH/nA 8/7) |
 | 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Leeds – Fulham | 5.5/4.4 (9.8; P(>9.5) 51.2%; nH/nA 7/8) | 14.9/11.5 (26.5; P(>23.5) 70.1%; nH/nA 7/8) | 4.4/3.7 (8.1; P(>8.5) 41.7%; nH/nA 7/8) |
 | 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Man City – Hull | 6.4/4.2 (10.6; P(>9.5) 60.5%; nH/nA 8/7) | 15.5/10.8 (26.3; P(>23.5) 69.4%; nH/nA 8/7) | 5.3/3.6 (8.9; P(>8.5) 52.8%; nH/nA 8/7) |
@@ -24,6 +23,7 @@ Kaynakta son tamamlanmış maç tarihi: 2026-12-14 (5 gün önce).
 | 20.12.2026 | 20.12 17:00 | 20.12 14:00 | Sunderland – Crystal Palace | 5.9/3.6 (9.5; P(>9.5) 47.1%; nH/nA 7/8) | 15.7/11.1 (26.8; P(>23.5) 72.4%; nH/nA 7/8) | 5.0/3.7 (8.7; P(>8.5) 50.1%; nH/nA 7/8) |
 | 20.12.2026 | 20.12 19:30 | 20.12 16:30 | Arsenal – Man Utd | 5.5/4.7 (10.2; P(>9.5) 55.7%; nH/nA 7/8) | 15.5/13.3 (28.8; P(>23.5) 82.7%; nH/nA 7/8) | 5.8/3.9 (9.7; P(>8.5) 63.2%; nH/nA 7/8) |
 | 21.12.2026 | 21.12 23:00 | 21.12 20:00 | Chelsea – Aston Villa | 5.7/4.3 (9.9; P(>9.5) 52.6%; nH/nA 8/7) | 16.0/13.1 (29.1; P(>23.5) 84.2%; nH/nA 8/7) | 5.4/4.3 (9.7; P(>8.5) 62.4%; nH/nA 8/7) |
+| 26.12.2026 | 26.12 15:30 | 26.12 12:30 | Aston Villa – Leeds | 5.6/4.0 (9.6; P(>9.5) 48.8%; nH/nA 8/8) | 14.9/12.2 (27.1; P(>23.5) 74.3%; nH/nA 8/8) | 4.8/3.8 (8.5; P(>8.5) 47.9%; nH/nA 8/8) |
 
 Saatler kaynak dosyanın sabit UTC+1 saatinden Türkiye ve İngiltere yerel saatlerine çevrilmiştir. Resmî fikstür değişiklikleri ayrıca kontrol edilmelidir.
 nH/nA, ev sahibi takımın iç saha ve deplasman takımının deplasman maç sayısıdır. Olasılıklar henüz kalibre edilmiş bahis olasılıkları değildir.
@@ -38,9 +38,9 @@ Yalnızca zaman damgası son bir saat içinde olan fiyatlar gösterilir. Marjdan
 
 ## İleriye dönük kâğıt üzerinde test
 
-- Kaydedilmiş ilk tahmin: 30
+- Kaydedilmiş ilk tahmin: 33
 - Sonuçla eşleşip kapanan tahmin: 0
-- Bekleyen tahmin: 30
+- Bekleyen tahmin: 33
 - Aynı maç/istatistik/çizgi için ilk kaydedilen tahmin değiştirilmez; maç sonucu kaynakta görününce kapanır.
 
 ### Korner

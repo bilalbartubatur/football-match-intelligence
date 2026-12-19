@@ -1,28 +1,50 @@
 # Football Match Intelligence
 
-A research-first, pre-match football statistics forecasting bot. Current scope is **the English Premier League only**, starting with total corners.
+A research-first, pre-match football statistics bot. Current competition scope is **the English Premier League only**.
 
-## What it does today
+## Current capabilities
 
-- Downloads the 2026/27 Premier League results and fixture CSVs from [open-matchday](https://github.com/oladeeayo/open-matchday).
-- Generates a short-horizon report for fixtures in the next seven days.
-- Uses completed matches with valid corner counts; missing values are never treated as zero.
-- Predicts home, away and total corners using venue-split team attack/defence rates.
-- Shrinks small team samples towards league averages and gives more weight to recent matches.
-- Estimates negative-binomial overdispersion from the training window only; near-Poisson data is not forced into an arbitrary high-dispersion setting.
-- Runs chronological walk-forward evaluation; all matches on a date are forecast from strictly earlier dates.
-- Benchmarks team forecasts against a league-average baseline.
-- Reports MAE, RMSE, Brier score and log loss separately from betting profitability.
+- Daily report for upcoming Premier League fixtures, filtered to matches that have not kicked off yet.
+- Home/away team forecasts for total corners, total shots and shots on target.
+- Venue-split team attack/defence rates, recency weighting and shrinkage towards league averages.
+- Negative-binomial count distributions with dispersion estimated from each training window.
+- Chronological walk-forward evaluation; all fixtures on a date are predicted from strictly earlier dates.
+- Baseline comparison against league-average forecasts using MAE, RMSE, Brier score and log loss.
+- Optional real pre-match total-corners odds from UK Odds API, with bookmaker, line, timestamp and de-vig probability.
+- Input validation for dates, team names, duplicate fixtures, non-finite values and impossible count observations.
+- No automated bet placement.
 
-## Data and limitations
+## Data sources
 
-The current source is a free, daily-refreshed compilation of public feeds. Its README describes a merge of fixture/result providers and FotMob corner statistics. It is not an official Premier League feed, does not update live, and has no bookmaker odds, lineups, injuries, xG or possession/passing data. The source uses a fixed CET-1 kickoff-time convention; verify kickoff times against the official Premier League schedule. The source field identifies the provider of the match row; corner statistics may have a separate upstream provider.
+### Match statistics
 
-The source is offered for informational, non-commercial use with attribution. Review its current terms before redistribution or any commercial use. Do not commit proprietary provider data.
+The report uses [open-matchday](https://github.com/oladeeayo/open-matchday), a free daily-updated 2026/27 CSV compilation. Its Premier League results file includes match scores, shots, shots on target and corners. Blank values are missing observations, not zeroes. The dataset is not live and is offered for informational, non-commercial use with attribution; upstream provider terms also apply.
 
-### Odds status
+The source does not currently provide possession, passes, lineups, injuries, player-level shot counts or xG for this Premier League feed. Those are not fabricated or inferred in the report. The source's kickoff times use a fixed UTC+1 convention; the bot converts these to UK and Türkiye local time and filters out matches whose kickoff has passed. Always verify late fixture changes against the [official Premier League fixture list](https://www.premierleague.com/en/news/4675097).
 
-The current feed does not include bookmaker prices. In particular, no permanently free, stable corner-market odds feed has been verified for this project. Some providers expose corners odds only through trials or paid plans; others offer free credits but do not include corner markets. The bot therefore does not invent prices or issue a value-bet recommendation when a real price is unavailable. A future odds adapter must store bookmaker, market, line, decimal price and capture timestamp.
+### Bookmaker odds (optional)
+
+The odds adapter supports [UK Odds API](https://docs.ukoddsapi.com/). Its Free plan currently advertises 300 requests/month, two fixed UK bookmakers (10Bet and BetFred), and core markets including total corners. The API requires an account and an API key; this is not a keyless feed. The bot only queries corner prices for fixtures within 48 hours of kickoff to limit quota usage.
+
+To enable it:
+
+1. Create a Free account at [UK Odds API](https://ukoddsapi.com/sign-up) and copy the API key.
+2. In this GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**.
+3. Set the secret name to `UKODDS_API_KEY` and paste the key as its value.
+
+Never put the key in source code, a CSV, or a public commit. Without this secret, the bot still generates statistical reports and clearly states that bookmaker prices were not retrieved. The free tier covers only the two named UK bookmakers; it does not promise Turkish bookmaker prices. Check the provider's current terms before redistributing odds data.
+
+## Model safeguards
+
+- The current models are transparent statistical baselines, not proven betting systems.
+- Each statistic is trained only on rows where that statistic is actually available.
+- Same-day results are excluded from same-day predictions.
+- Invalid or impossible observations are discarded or cause the run to fail; they are never silently converted to zero.
+- Model forecasts are compared with a league-average baseline. A model that loses to the baseline is explicitly labelled as such.
+- Same-season walk-forward tests are diagnostic, not independent season validation.
+- Model probabilities are not labelled as value bets. No EV recommendation is produced until the model has independent validation, calibration and forward paper-trading evidence.
+- Market overround is removed only when both Over and Under prices for the same bookmaker and line are present.
+- Odds timestamps are retained so stale prices can be identified.
 
 ## Setup
 
@@ -37,40 +59,34 @@ pytest
 
 ## Local commands
 
-Create a CSV with one row per completed match and columns:
+Create a CSV with one row per completed match:
 
 ```csv
 date,home_team,away_team,home_corners,away_corners
 2024-08-16,Manchester United,Fulham,4,8
 ```
 
-Evaluate with a time-ordered expanding window:
+Run chronological evaluation:
 
 ```bash
 football-intelligence evaluate data/matches.csv --min-history 30 --line 9.5 --output evaluation.csv
 ```
 
-Forecast a future fixture:
+Forecast a fixture:
 
 ```bash
 football-intelligence predict data/matches.csv --home "Arsenal" --away "Chelsea" --date 2025-01-01
 ```
 
-## Model safeguards
+## Automation
 
-- The current model is a recency-weighted, venue-split team-rate baseline with shrinkage and a fitted negative-binomial dispersion parameter.
-- Fitted parameters use only the training window. No same-day result leakage is allowed.
-- A displayed probability is a model estimate, not a guarantee or a validated betting edge.
-- The same-season walk-forward report is diagnostic only; independent season validation and forward paper tracking are required.
-- A market price is not a value bet unless the model is calibrated and the offered price exceeds a conservative fair-price threshold after uncertainty and bookmaker margin are considered.
-- No automated betting or bookmaker account actions.
+GitHub Actions runs tests on pushes and pull requests. The daily report workflow runs once per day (07:17 UTC), can also be started manually, and publishes `reports/latest.md`. If `UKODDS_API_KEY` is configured as a repository Actions secret, the report also fetches available pre-match total-corners prices for near-term fixtures.
 
 ## Roadmap
 
-1. Validate and monitor the source feed, team names, fixture completeness and statistic coverage.
-2. Compare the current corner model with league-average and Poisson baselines using walk-forward tests.
-3. Add probability calibration and uncertainty intervals only after enough out-of-sample data exists.
-4. Add team shots and shots on target using their own count models and coverage checks.
-5. Add possession and passes only when a lawful, timestamped pre-match source is available.
-6. Integrate real bookmaker odds only through a stable, permitted feed; never fabricate missing prices.
-7. Track odds snapshots, de-vig probabilities, closing-line value and paper-trading performance separately from forecast accuracy.
+1. Build a multi-season Premier League dataset with documented rights and timestamped match statistics.
+2. Compare Poisson, negative-binomial, hierarchical and machine-learning models using strict walk-forward tests.
+3. Add calibration curves, uncertainty intervals and stability checks.
+4. Add possession and passes only when a reliable, licensed source becomes available.
+5. Add player-level markets only with timestamped player data and confirmed lineups.
+6. Track closing-line value and forward paper results separately from forecast accuracy.

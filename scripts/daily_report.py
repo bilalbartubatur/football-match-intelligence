@@ -485,16 +485,25 @@ def main() -> None:
             f"- Zaman sıralı test maç sayısı: {result.get('matches_evaluated', 0)}",
         ]
         if result.get("matches_evaluated", 0):
-            model_beats_baseline = (
-                result.get("matches_evaluated", 0) >= MIN_BACKTEST_MATCHES
-                and result.get("mae_total", float("inf")) < result.get("baseline_mae_total", float("-inf"))
+            enough_test_matches = result.get("matches_evaluated", 0) >= MIN_BACKTEST_MATCHES
+            beats_league = (
+                result.get("mae_total", float("inf")) < result.get("baseline_mae_total", float("-inf"))
                 and result.get("rmse_total", float("inf")) < result.get("baseline_rmse_total", float("-inf"))
                 and result.get("brier_over", float("inf")) < result.get("baseline_brier_over", float("-inf"))
                 and result.get("log_loss_over", float("inf")) < result.get("baseline_log_loss_over", float("-inf"))
-                and result.get("brier_over", float("inf")) < result.get("poisson_brier_over", float("-inf"))
+            )
+            beats_poisson = (
+                result.get("brier_over", float("inf")) < result.get("poisson_brier_over", float("-inf"))
                 and result.get("log_loss_over", float("inf")) < result.get("poisson_log_loss_over", float("-inf"))
             )
-            status = "lig ortalaması baseline'ını geçti" if model_beats_baseline else "baseline'ı geçemedi veya yeterli test örneği yok"
+            if not enough_test_matches:
+                status = "test örneği henüz yetersiz"
+            elif beats_league and beats_poisson:
+                status = "lig ortalaması ve Poisson karşılaştırmasını geçti"
+            elif beats_league:
+                status = "lig ortalamasını geçti, Poisson karşılaştırmasını geçemedi"
+            else:
+                status = "lig ortalaması karşılaştırmasını geçemedi"
             lines.append(f"- Baseline karşılaştırması: {status}.")
             lines += [
                 f"- MAE / RMSE: {result.get('mae_total', float('nan')):.3f} / {result.get('rmse_total', float('nan')):.3f}",

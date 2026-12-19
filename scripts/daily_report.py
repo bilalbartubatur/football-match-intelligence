@@ -20,6 +20,12 @@ from football_intelligence.odds import (
     match_event,
     remove_overround,
 )
+from football_intelligence.paper import (
+    add_predictions,
+    load_ledger,
+    settle_predictions,
+    summarize_paper,
+)
 
 BASE = "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league"
 RESULTS_URL = f"{BASE}/results_2627.csv"
@@ -27,6 +33,7 @@ FIXTURES_URL = f"{BASE}/fixtures_2627.csv"
 BUILD_URL = "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/build_summary.json"
 OFFICIAL_FIXTURES_URL = "https://www.premierleague.com/en/news/4675097"
 OUT = Path("reports/latest.md")
+PAPER_OUT = Path("reports/paper_predictions.csv")
 MIN_HISTORY = 30
 LOOKAHEAD_DAYS = 7
 MIN_BACKTEST_MATCHES = 100
@@ -197,6 +204,7 @@ def main() -> None:
     today = pd.Timestamp(now.date(), tz="UTC")
 
     raw_results = read_csv(RESULTS_URL)
+    all_results = raw_results.copy()
     raw_fixtures = read_csv(FIXTURES_URL)
     metadata = load_source_metadata()
 
@@ -209,8 +217,7 @@ def main() -> None:
     if results_dates.isna().any():
         raise ValueError("Upstream results contain invalid dates.")
     latest_result_date = results_dates.max()
-    if latest_result_date >= today:
-        raw_results = raw_results.loc[results_dates < today].copy()
+    raw_results = raw_results.loc[results_dates < today].copy()
 
     histories = {}
     models = {}
@@ -270,6 +277,17 @@ def main() -> None:
             "Upcoming fixtures contain teams absent from historical data: "
             + ", ".join(unknown_teams)
         )
+
+    ledger = load_ledger(PAPER_OUT)
+    ledger = settle_predictions(ledger, all_results, STAT_CONFIG, now.isoformat())
+    ledger = add_predictions(ledger, fixtures, models, STAT_CONFIG, now.isoformat())
+    PAPER_OUT.parent.mkdir(parents=True, exist_ok=True)
+    paper_temporary = PAPER_OUT.with_suffix(".csv.tmp")
+    ledger.to_csv(paper_temporary, index=False)
+    paper_temporary.replace(PAPER_OUT)
+    paper_diagnostics = summarize_paper(ledger)
+    settled_count = int(ledger["actual_total"].notna().sum())
+    pending_count = int(ledger["actual_total"].isna().sum())
 
     build_time = pd.to_datetime(metadata.get("generated_utc"), utc=True, errors="coerce")
     build_age_hours = (
@@ -396,6 +414,28 @@ def main() -> None:
         "",
     ]
 
+    lines += [
+        "## İleriye dönük kâğıt üzerinde test",
+        "",
+        f"- Kaydedilmiş ilk tahmin: {len(ledger)}",
+        f"- Sonuçla eşleşip kapanan tahmin: {settled_count}",
+        f"- Bekleyen tahmin: {pending_count}",
+        "- Aynı maç/istatistik/çizgi için ilk kaydedilen tahmin değiştirilmez; maç sonucu kaynakta görününce kapanır.",
+        "",
+    ]
+    for name, config in STAT_CONFIG.items():
+        result = paper_diagnostics.get(name)
+        if result:
+            lines += [
+                f"### {config['label']}",
+                f"- Kapanan maç: {result['matches_settled']}",
+                f"- İleri test MAE: {result['mae_total']:.3f}; lig ortalaması MAE: {result['baseline_mae_total']:.3f}",
+                f"- İleri test Brier: {result['brier_over']:.4f}; Poisson Brier: {result['poisson_brier_over']:.4f}; lig ortalaması Brier: {result['baseline_brier_over']:.4f}",
+                "",
+            ]
+        else:
+            lines += [f"### {config['label']}", "- Henüz sonuçla kapanmış ileri test maçı yok.", ""]
+
     lines += ["## Model doğrulaması", ""]
     for name, config in STAT_CONFIG.items():
         coverage = histories[name][1] if isinstance(histories.get(name), tuple) else {
@@ -437,13 +477,15 @@ def main() -> None:
         "## Karar ve kapsam sınırları",
         "- Bu sürüm yalnızca takım korneri, toplam şut ve toplam isabetli şut tahminlerini araştırma amaçlı üretir.",
         "- Model, aynı sezon içindeki geçmiş veride lig ortalaması baseline'ı ile karşılaştırılır; bu bağımsız sezon testi değildir.",
-        "- Gerçek bahis oranı ve güvenilir ücretsiz korner piyasası akışı bu sürümde bağlı değildir. Oran bulunmadığından EV, CLV veya bahis önerisi üretilmez.",
+        "- Gerçek toplam korner oranları yalnızca UK Odds API anahtarı GitHub Actions secret olarak eklenirse çekilir; ücretsiz katman 10Bet ve BetFred ile sınırlıdır. Türkiye bahis şirketleri bu kaynakta garanti edilmez.",
+        "- Oran akışı kapalıysa fiyat veya EV üretilmez. Modelin bağımsız doğrulaması tamamlanmadan bahis önerisi verilmez.",
         "- Kaynakta topa sahip olma ve pas istatistikleri yoktur; bunlar tahmin edilmiş gibi gösterilmez.",
         "- Oyuncu bazlı şut, kadro, sakatlık, taktik ve canlı veri henüz bu botta yoktur.",
         "- Aynı günün sonuçları o günkü maç tahminlerinde eğitim verisine alınmaz; başlama saati geçmiş maçlar rapordan çıkarılır.",
         "- Kaynak günlük derlenir; canlı skor kaynağı değildir. Veriler sağlayıcıların kendi koşullarına tabidir.",
         "",
         "Veri atfı: [open-matchday](https://github.com/oladeeayo/open-matchday). Kişisel/bilgilendirme amaçlı kullanım; sağlayıcı hakları ve kullanım koşulları geçerlidir.",
+        "Oran atfı: [UK Odds API](https://docs.ukoddsapi.com/) — yalnızca anahtar etkinleştirilmişse."
     ]
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -456,6 +498,7 @@ def main() -> None:
             f"{name}={histories[name][1]['available'] if isinstance(histories.get(name), tuple) else 0}"
             for name in STAT_CONFIG
         )
+        + f"; paper_settled={settled_count}; paper_pending={pending_count}"
     )
 
 

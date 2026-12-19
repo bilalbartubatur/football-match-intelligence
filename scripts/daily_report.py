@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import time
 import urllib.request
 from datetime import UTC, datetime, timedelta, timezone
@@ -12,6 +13,12 @@ import pandas as pd
 
 from football_intelligence.evaluation import summarize, walk_forward
 from football_intelligence.model import HistoricalTeamCountModel
+from football_intelligence.odds import (
+    OddsAPIError,
+    UKOddsClient,
+    match_event,
+    remove_overround,
+)
 
 BASE = "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league"
 RESULTS_URL = f"{BASE}/results_2627.csv"
@@ -140,6 +147,41 @@ def load_source_metadata() -> dict:
         return {}
 
 
+def fetch_corner_odds(fixtures: pd.DataFrame, now: datetime) -> tuple[dict, str]:
+    api_key = os.getenv("UKODDS_API_KEY", "").strip()
+    if not api_key:
+        return {}, "Oran API anahtarı ayarlanmamış; oranlar alınmadı."
+    if fixtures.empty:
+        return {}, "Yakın başlama saatli maç olmadığı için oran sorgusu yapılmadı."
+
+    client = UKOddsClient(api_key)
+    near_fixtures = fixtures[
+        fixtures["kickoff_utc"].map(lambda kickoff: kickoff <= now + timedelta(hours=48))
+    ]
+    if near_fixtures.empty:
+        return {}, "Ücretsiz kota korunması için yalnızca sonraki 48 saatte başlayacak maçlar sorgulanır."
+
+    try:
+        events = client.list_prematch_events(
+            near_fixtures["kickoff_utc"].min().date(),
+            near_fixtures["kickoff_utc"].max().date(),
+        )
+        odds_by_fixture = {}
+        for fixture in near_fixtures.itertuples(index=False):
+            event = match_event(events, str(fixture.home), str(fixture.away))
+            key = (str(fixture.home), str(fixture.away))
+            if event is None:
+                odds_by_fixture[key] = []
+                continue
+            odds_by_fixture[key] = client.total_corner_odds(event["event_id"])
+        return odds_by_fixture, (
+            "UK Odds API ücretsiz katmanı: 10Bet ve BetFred; yalnızca maç toplam korneri "
+            "ve sonraki 48 saat içindeki fikstürler sorgulanır."
+        )
+    except OddsAPIError as exc:
+        return {}, f"Oran sağlayıcısı yanıt vermedi: {exc}"
+
+
 def format_forecast(forecast, line: float) -> str:
     probability = forecast.over_probabilities[line]
     return (
@@ -259,6 +301,7 @@ def main() -> None:
     ]
     if stale_warnings:
         lines += ["## Veri uyarıları", ""] + [f"- {warning}" for warning in stale_warnings] + [""]
+    odds_by_fixture, odds_status = fetch_corner_odds(fixtures, now)
 
     if fixtures.empty:
         lines += [f"Önümüzdeki {LOOKAHEAD_DAYS} gün içinde henüz başlamamış fikstür bulunamadı.", ""]
@@ -306,6 +349,51 @@ def main() -> None:
             "Saatler kaynak dosyanın sabit UTC+1 saatinden Türkiye ve İngiltere yerel saatlerine çevrilmiştir. Resmî fikstür değişiklikleri ayrıca kontrol edilmelidir.",
             "",
         ]
+
+    lines += ["## Gerçek maç toplam korner oranları", "", f"- {odds_status}", ""]
+    if not odds_by_fixture:
+        lines.append("- Bu rapor çalışmasında doğrulanmış bookmaker oranı alınamadı.")
+    else:
+        odds_rows = []
+        for fixture in fixtures.itertuples(index=False):
+            key = (str(fixture.home), str(fixture.away))
+            records = odds_by_fixture.get(key, [])
+            grouped = {}
+            for record in records:
+                group_key = (record["bookmaker_name"], record["line"])
+                grouped.setdefault(group_key, {})[record["selection"].lower()] = record
+            for (bookmaker, line), prices in sorted(grouped.items()):
+                over = prices.get("over")
+                under = prices.get("under")
+                if over is None and under is None:
+                    continue
+                no_vig = "—"
+                model_probability = "—"
+                if over is not None and under is not None:
+                    no_vig = f"{remove_overround(over['odds'], under['odds']):.1%}"
+                    model_probability = (
+                        f"{models['corners'].predict(str(fixture.home), str(fixture.away), lines=(line,)).over_probabilities[line]:.1%}"
+                    )
+                over_price = f"{over['odds']:.2f}" if over else "—"
+                under_price = f"{under['odds']:.2f}" if under else "—"
+                captured = (over or under).get("captured_at") or "zaman damgası yok"
+                odds_rows.append(
+                    f"| {fixture.home} – {fixture.away} | {line:.1f} | {bookmaker} | "
+                    f"{over_price} | {under_price} | {no_vig} | {model_probability} | {captured} |"
+                )
+        if odds_rows:
+            lines += [
+                "| Maç | Çizgi | Bookmaker | Üst | Alt | Marjdan arındırılmış üst | Model üst olasılığı | Alınma zamanı |",
+                "|---|---:|---|---:|---:|---:|---:|---|",
+                *odds_rows,
+            ]
+        else:
+            lines.append("- Yakın maçlar için toplam korner marketi bulunamadı.")
+    lines += [
+        "",
+        "Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/alt fiyatlarından hesaplanır. Model olasılıkları doğrulanmış bahis avantajı değildir; bu tablo tek başına bahis kararı oluşturmaz.",
+        "",
+    ]
 
     lines += ["## Model doğrulaması", ""]
     for name, config in STAT_CONFIG.items():

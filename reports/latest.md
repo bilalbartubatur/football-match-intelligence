@@ -52,6 +52,13 @@ Yalnızca zaman damgası son bir saat içinde olan fiyatlar gösterilir. Marjdan
 ### İsabetli şut
 - Henüz sonuçla kapanmış ileri test maçı yok.
 
+## Bahis kararı
+
+- **NO BET / yalnızca araştırma.** Bu sürüm otomatik bahis önerisi veya kupon talimatı üretmez.
+- İleriye dönük testte kapanan tahmin sayısı: 0; güvenilir bir karar eşiği için henüz yeterli değil.
+- Yalnızca tek sezon verisi mevcut; bağımsız sezon testi ve olasılık kalibrasyonu tamamlanmadı.
+- Gerçek oranlar olsa bile model bu doğrulama şartları tamamlanmadan bahis avantajı ilan etmeyecek.
+
 ## Model doğrulaması
 
 ### Korner

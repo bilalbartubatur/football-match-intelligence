@@ -157,7 +157,13 @@ class UKOddsClient:
                     odds = float(selection.get("odds"))
                 except (TypeError, ValueError):
                     continue
-                if not isfinite(line) or line < 0 or not isfinite(odds) or odds <= 1:
+                if (
+                    not isfinite(line)
+                    or line < 0
+                    or abs((line % 1) - 0.5) > 1e-9
+                    or not isfinite(odds)
+                    or odds <= 1
+                ):
                     continue
                 if str(selection.get("status", "Active")).casefold() not in {"active", "open"}:
                     continue

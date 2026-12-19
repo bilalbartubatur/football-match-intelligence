@@ -1,207 +1,362 @@
 from __future__ import annotations
 
 import io
+import json
+import time
 import urllib.request
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
 from football_intelligence.evaluation import summarize, walk_forward
-from football_intelligence.model import HistoricalCornerModel
+from football_intelligence.model import HistoricalTeamCountModel
 
 BASE = "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league"
 RESULTS_URL = f"{BASE}/results_2627.csv"
 FIXTURES_URL = f"{BASE}/fixtures_2627.csv"
+BUILD_URL = "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/build_summary.json"
+OFFICIAL_FIXTURES_URL = "https://www.premierleague.com/en/news/4675097"
 OUT = Path("reports/latest.md")
 MIN_HISTORY = 30
 LOOKAHEAD_DAYS = 7
+MIN_BACKTEST_MATCHES = 100
+STAT_CONFIG = {
+    "corners": {
+        "home": "home_corners",
+        "away": "away_corners",
+        "line": 9.5,
+        "label": "Korner",
+    },
+    "shots": {
+        "home": "home_shots",
+        "away": "away_shots",
+        "line": 23.5,
+        "label": "Şut",
+    },
+    "shots_on_target": {
+        "home": "home_target",
+        "away": "away_target",
+        "line": 8.5,
+        "label": "İsabetli şut",
+    },
+}
+
+
+def read_text(url: str) -> str:
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "football-match-intelligence/1.0"}
+    )
+    last_error = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return response.read().decode("utf-8-sig")
+        except Exception as exc:
+            last_error = exc
+            if attempt < 2:
+                time.sleep(2**attempt)
+    raise RuntimeError(f"Could not download upstream data: {url}") from last_error
 
 
 def read_csv(url: str) -> pd.DataFrame:
-    request = urllib.request.Request(
-        url, headers={"User-Agent": "football-match-intelligence/0.2"}
+    return pd.read_csv(io.StringIO(read_text(url)))
+
+
+def parse_source_kickoff(date_value, time_value) -> datetime | None:
+    """Source times use a fixed UTC+1 convention, not Europe/London local time."""
+    if pd.isna(date_value) or pd.isna(time_value) or not str(time_value).strip():
+        return None
+    date_text = pd.Timestamp(date_value).strftime("%Y-%m-%d")
+    time_text = str(time_value).strip()
+    try:
+        source_local = datetime.strptime(
+            f"{date_text} {time_text}", "%Y-%m-%d %H:%M"
+        ).replace(tzinfo=timezone(timedelta(hours=1)))
+    except ValueError:
+        return None
+    return source_local.astimezone(UTC)
+
+
+def prepare_stat_history(
+    results: pd.DataFrame,
+    home_column: str,
+    away_column: str,
+    cutoff: pd.Timestamp,
+) -> tuple[pd.DataFrame, dict]:
+    required = {"date", "home", "away", home_column, away_column}
+    missing = required - set(results.columns)
+    if missing:
+        raise ValueError(f"Upstream results missing columns: {sorted(missing)}")
+
+    frame = results[["date", "home", "away", home_column, away_column]].copy()
+    frame["date"] = pd.to_datetime(frame["date"], utc=True, errors="coerce")
+    frame["home"] = frame["home"].astype("string").str.strip()
+    frame["away"] = frame["away"].astype("string").str.strip()
+    frame = frame.dropna(subset=["date", "home", "away"])
+    frame = frame[
+        frame["home"].ne("") & frame["away"].ne("") & frame["home"].ne(frame["away"])
+    ]
+    frame = frame[frame["date"] < cutoff]
+
+    invalid_count = 0
+    for column in (home_column, away_column):
+        original = frame[column]
+        numeric = pd.to_numeric(original, errors="coerce")
+        bad_text = original.notna() & numeric.isna()
+        values = numeric.to_numpy(dtype=float, na_value=float("nan"))
+        invalid = bad_text.to_numpy() | (
+            np_isfinite(values) & ((values < 0) | (values % 1 != 0))
+        )
+        invalid_count += int(invalid.sum())
+        numeric.loc[invalid] = float("nan")
+        frame[column] = numeric
+
+    before = len(frame)
+    frame = frame.dropna(subset=[home_column, away_column])
+    frame = frame.drop_duplicates(subset=["date", "home", "away"])
+    history = frame.rename(columns={
+        "home": "home_team",
+        "away": "away_team",
+    })[["date", "home_team", "away_team", home_column, away_column]]
+    coverage = {
+        "available": len(history),
+        "candidate_rows": before,
+        "invalid_values": invalid_count,
+    }
+    return history.sort_values("date").reset_index(drop=True), coverage
+
+
+def np_isfinite(values):
+    import numpy as np
+    return np.isfinite(values)
+
+
+def load_source_metadata() -> dict:
+    try:
+        return json.loads(read_text(BUILD_URL))
+    except Exception:
+        return {}
+
+
+def format_forecast(forecast, line: float) -> str:
+    probability = forecast.over_probabilities[line]
+    return (
+        f"{forecast.home_mean:.1f}/{forecast.away_mean:.1f} "
+        f"({forecast.total_mean:.1f}; P(>{line:.1f}) {probability:.1%})"
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        raw = response.read().decode("utf-8-sig")
-    return pd.read_csv(io.StringIO(raw))
 
 
 def main() -> None:
+    now = datetime.now(UTC)
+    today = pd.Timestamp(now.date(), tz="UTC")
+    report_end = today + pd.Timedelta(days=LOOKAHEAD_DAYS)
+
     raw_results = read_csv(RESULTS_URL)
-    fixtures = read_csv(FIXTURES_URL)
-    required = {"date", "home", "away", "home_corners", "away_corners"}
-    missing = required - set(raw_results.columns)
-    if missing:
-        raise ValueError(f"Upstream results missing columns: {sorted(missing)}")
-    fixture_required = {"date", "home", "away"}
-    missing_fixtures = fixture_required - set(fixtures.columns)
+    raw_fixtures = read_csv(FIXTURES_URL)
+    metadata = load_source_metadata()
+
+    fixture_required = {"date", "home", "away", "time"}
+    missing_fixtures = fixture_required - set(raw_fixtures.columns)
     if missing_fixtures:
         raise ValueError(f"Upstream fixtures missing columns: {sorted(missing_fixtures)}")
 
-    report_date = pd.Timestamp(datetime.now(UTC)).normalize()
-    report_end = report_date + pd.Timedelta(days=LOOKAHEAD_DAYS)
-    total_result_rows = len(raw_results)
-    results = raw_results.dropna(
-        subset=["date", "home", "away", "home_corners", "away_corners"]
-    ).copy()
-    results["date"] = pd.to_datetime(results["date"], utc=True, errors="coerce")
-    results["home_corners"] = pd.to_numeric(results["home_corners"], errors="coerce")
-    results["away_corners"] = pd.to_numeric(results["away_corners"], errors="coerce")
-    results = results.dropna(subset=["date", "home_corners", "away_corners"])
-    results = results[
-        (results.home_corners >= 0)
-        & (results.away_corners >= 0)
-        & (results.home_corners.mod(1) == 0)
-        & (results.away_corners.mod(1) == 0)
-    ]
-    results = results.drop_duplicates(subset=["date", "home", "away"])
-    results = results[results.date < report_date]
-    if len(results) < MIN_HISTORY:
-        raise RuntimeError(
-            f"Only {len(results)} usable completed matches; need at least {MIN_HISTORY}."
+    results_dates = pd.to_datetime(raw_results["date"], utc=True, errors="coerce")
+    if results_dates.isna().any():
+        raise ValueError("Upstream results contain invalid dates.")
+    latest_result_date = results_dates.max()
+    if latest_result_date >= today:
+        raw_results = raw_results.loc[results_dates < today].copy()
+
+    histories = {}
+    models = {}
+    backtests = {}
+    diagnostics = {}
+    for name, config in STAT_CONFIG.items():
+        history, coverage = prepare_stat_history(
+            raw_results, config["home"], config["away"], today
         )
+        histories[name] = history
+        if len(history) < MIN_HISTORY:
+            continue
+        model = HistoricalTeamCountModel(config["home"], config["away"]).fit(history)
+        models[name] = model
+        backtest = walk_forward(
+            history,
+            min_history=MIN_HISTORY,
+            line=config["line"],
+            home_column=config["home"],
+            away_column=config["away"],
+        )
+        backtests[name] = backtest
+        diagnostics[name] = summarize(backtest)
+        coverage["backtest_matches"] = diagnostics[name].get("matches_evaluated", 0)
+        coverage["model_dispersion"] = model.dispersion
+        histories[name] = (history, coverage)
 
-    history = results.rename(columns={"home": "home_team", "away": "away_team"})[
-        ["date", "home_team", "away_team", "home_corners", "away_corners"]
-    ].sort_values("date").reset_index(drop=True)
+    if "corners" not in models:
+        raise RuntimeError("Insufficient valid Premier League corner history.")
 
+    fixtures = raw_fixtures.copy()
     fixtures["date"] = pd.to_datetime(fixtures["date"], utc=True, errors="coerce")
-    fixtures = fixtures.dropna(subset=["date", "home", "away"]).copy()
+    fixtures["home"] = fixtures["home"].astype("string").str.strip()
+    fixtures["away"] = fixtures["away"].astype("string").str.strip()
+    fixtures = fixtures.dropna(subset=["date", "home", "away", "time"])
     fixtures = fixtures[
-        (fixtures.date >= report_date) & (fixtures.date <= report_end)
+        fixtures["home"].ne("") & fixtures["away"].ne("") & fixtures["home"].ne(fixtures["away"])
+    ].copy()
+    fixtures["kickoff_utc"] = [
+        parse_source_kickoff(date_value, time_value)
+        for date_value, time_value in zip(fixtures["date"], fixtures["time"])
+    ]
+    fixtures = fixtures.dropna(subset=["kickoff_utc"])
+    fixtures = fixtures[
+        (fixtures["kickoff_utc"] > now)
+        & (fixtures["kickoff_utc"] <= now + timedelta(days=LOOKAHEAD_DAYS))
     ]
     fixtures = fixtures.drop_duplicates(subset=["date", "home", "away"])
-    fixtures = fixtures.sort_values(
-        ["date", "time"] if "time" in fixtures else ["date"]
-    )
+    fixtures = fixtures.sort_values("kickoff_utc").reset_index(drop=True)
 
-    known_teams = set(history.home_team) | set(history.away_team)
-    fixture_teams = set(fixtures.home) | set(fixtures.away)
-    unknown_teams = sorted(fixture_teams - known_teams)
+    known_teams = set(histories["corners"][0]["home_team"]) | set(
+        histories["corners"][0]["away_team"]
+    )
+    unknown_teams = sorted(
+        (set(fixtures["home"]) | set(fixtures["away"])) - known_teams
+    )
     if unknown_teams:
         raise RuntimeError(
-            "Fixtures contain teams absent from completed league history: "
+            "Upcoming fixtures contain teams absent from historical data: "
             + ", ".join(unknown_teams)
         )
 
-    model = HistoricalCornerModel().fit(history)
-    backtest = walk_forward(history, min_history=MIN_HISTORY, line=9.5)
-    diagnostics = summarize(backtest)
-    model_beats_baseline = (
-        diagnostics.get("matches_evaluated", 0) >= 100
-        and diagnostics.get("mae_total_corners", float("inf"))
-        < diagnostics.get("baseline_mae_total_corners", float("-inf"))
-        and diagnostics.get("rmse_total_corners", float("inf"))
-        < diagnostics.get("baseline_rmse_total_corners", float("-inf"))
-        and diagnostics.get("brier_over", float("inf"))
-        < diagnostics.get("baseline_brier_over", float("-inf"))
-        and diagnostics.get("log_loss_over", float("inf"))
-        < diagnostics.get("baseline_log_loss_over", float("-inf"))
+    build_time = pd.to_datetime(metadata.get("generated_utc"), utc=True, errors="coerce")
+    build_age_hours = (
+        (pd.Timestamp(now) - build_time).total_seconds() / 3600
+        if not pd.isna(build_time)
+        else None
     )
-
-    source_counts = (
-        results["source"].fillna("unknown").value_counts().to_dict()
-        if "source" in results.columns
-        else {}
-    )
-    source_text = ", ".join(
-        f"{name}: {count}" for name, count in sorted(source_counts.items())
-    ) or "source breakdown unavailable"
+    result_age_days = (today - latest_result_date.normalize()).days
+    stale_warnings = []
+    if build_age_hours is None:
+        stale_warnings.append("Kaynak build zaman damgası doğrulanamadı.")
+    elif build_age_hours > 36:
+        stale_warnings.append(f"Kaynak derlemesi {build_age_hours:.1f} saattir güncellenmemiş.")
+    if result_age_days > 8:
+        stale_warnings.append(f"Son tamamlanmış maç verisi {result_age_days} gün eski.")
 
     lines = [
-        "# Premier League — korner araştırma raporu",
+        "# Premier League — maç istatistikleri araştırma raporu",
         "",
-        f"Üretim zamanı (UTC): {datetime.now(UTC):%Y-%m-%d %H:%M}",
-        f"Lig kapsamı: yalnızca Premier League, 2026/27 sezonu; sonraki {LOOKAHEAD_DAYS} gün.",
-        f"Veri: [open-matchday]({RESULTS_URL}) — ücretsiz, API anahtarsız.",
-        f"Geçerli geçmiş maç: {len(history)} / ham sonuç satırı: {total_result_rows}.",
-        f"Sonuç satırı sağlayıcı dağılımı: {source_text}.",
-        f"Negatif binom aşırı yayılım parametresi (eğitim verisinden): {model.dispersion:.3f}.",
+        f"Üretim zamanı: {now:%Y-%m-%d %H:%M} UTC",
+        f"Kapsam: yalnızca Premier League 2026/27; üretim anından sonraki {LOOKAHEAD_DAYS} gün.",
+        f"Sonuç verisi: [open-matchday]({RESULTS_URL})",
+        f"Fikstür verisi: [open-matchday]({FIXTURES_URL})",
+        f"Resmî fikstür kontrolü: [Premier League]({OFFICIAL_FIXTURES_URL})",
+        f"Kaynak son derleme: {metadata.get('generated_utc', 'bilinmiyor')}",
+        f"Kaynakta son tamamlanmış maç tarihi: {latest_result_date:%Y-%m-%d} ({result_age_days} gün önce).",
         "",
-        "> Önemli: Bu bir araştırma tahminidir. Olasılıklar henüz bağımsız bir test sezonunda kalibre edilmiş değildir. Bu rapor tek başına bahis önerisi veya kârlılık iddiası değildir.",
+        "> Bu rapor maç öncesi istatistik araştırmasıdır. Model olasılıkları bahis tavsiyesi değildir; henüz bağımsız sezon doğrulaması ve ileriye dönük kâğıt üzerinde takip tamamlanmamıştır.",
         "",
     ]
-    if not model_beats_baseline:
-        lines += [
-            "> MODEL KAPISI KAPALI: Model, lig ortalaması baseline'ını tüm temel ölçümlerde geçemedi. Adil oran ve bahis sinyali üretilmiyor; olasılıklar yalnızca araştırma amaçlı gösteriliyor.",
-            "",
-        ]
+    if stale_warnings:
+        lines += ["## Veri uyarıları", ""] + [f"- {warning}" for warning in stale_warnings] + [""]
 
     if fixtures.empty:
-        lines.append(f"Önümüzdeki {LOOKAHEAD_DAYS} gün için fikstür bulunamadı.")
+        lines += [f"Önümüzdeki {LOOKAHEAD_DAYS} gün içinde henüz başlamamış fikstür bulunamadı.", ""]
     else:
         lines += [
-            "## Önümüzdeki 7 günün fikstür tahminleri",
+            "## Yaklaşan maçlar",
             "",
+            "| Tarih | Türkiye saati | İngiltere saati | Maç | Korner: ev/deplasman (toplam; üst olasılığı) | Şut: ev/deplasman (toplam; üst olasılığı) | İsabetli şut: ev/deplasman (toplam; üst olasılığı) |",
+            "|---|---:|---:|---|---:|---:|---:|",
         ]
-        if model_beats_baseline:
-            lines += [
-                "| Tarih | Saat* | Maç | Ev korner | Dep korner | Toplam | 8.5 Üst | 9.5 Üst | 10.5 Üst | 9.5 adil oran** |",
-                "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|",
-            ]
-        else:
-            lines += [
-                "| Tarih | Saat* | Maç | Ev korner | Dep korner | Toplam | 8.5 Üst | 9.5 Üst | 10.5 Üst |",
-                "|---|---:|---|---:|---:|---:|---:|---:|---:|",
-            ]
         for fixture in fixtures.itertuples(index=False):
-            forecast = model.predict(str(fixture.home), str(fixture.away))
-            p85 = forecast.over_probabilities[8.5]
-            p95 = forecast.over_probabilities[9.5]
-            p105 = forecast.over_probabilities[10.5]
-            kickoff = getattr(fixture, "time", "—")
-            row = (
-                f"| {fixture.date:%d.%m.%Y} | {kickoff} | "
-                f"{fixture.home} – {fixture.away} | {forecast.home_mean:.2f} | "
-                f"{forecast.away_mean:.2f} | {forecast.total_mean:.2f} | "
-                f"{p85:.1%} | {p95:.1%} | {p105:.1%}"
+            kickoff = fixture.kickoff_utc
+            tr_time = kickoff.astimezone(ZoneInfo("Europe/Istanbul")).strftime("%d.%m %H:%M")
+            uk_time = kickoff.astimezone(ZoneInfo("Europe/London")).strftime("%d.%m %H:%M")
+            forecasts = {}
+            for name, model in models.items():
+                forecasts[name] = model.predict(
+                    str(fixture.home),
+                    str(fixture.away),
+                    lines=(STAT_CONFIG[name]["line"],),
+                )
+            corners = format_forecast(forecasts["corners"], 9.5)
+            shots = (
+                format_forecast(forecasts["shots"], 23.5)
+                if "shots" in forecasts else "Yetersiz veri"
             )
-            if model_beats_baseline:
-                fair = (1 / p95) if p95 > 0 else float("inf")
-                row += f" | {fair:.2f} |"
-            else:
-                row += " |"
-            lines.append(row)
+            sot = (
+                format_forecast(forecasts["shots_on_target"], 8.5)
+                if "shots_on_target" in forecasts else "Yetersiz veri"
+            )
+            if "shots" in forecasts and "shots_on_target" in forecasts:
+                shot_forecast = forecasts["shots"]
+                sot_forecast = forecasts["shots_on_target"]
+                if (
+                    sot_forecast.home_mean > shot_forecast.home_mean
+                    or sot_forecast.away_mean > shot_forecast.away_mean
+                ):
+                    sot = "Tutarlılık kontrolü başarısız"
+            lines.append(
+                f"| {kickoff:%d.%m.%Y} | {tr_time} | {uk_time} | "
+                f"{fixture.home} – {fixture.away} | {corners} | {shots} | {sot} |"
+            )
         lines += [
             "",
-            "*Kaynak saatleri CET-1 sabit saat standardındadır; resmî başlama saatiyle teyit edilmelidir.",
+            "Saatler kaynak dosyanın sabit UTC+1 saatinden Türkiye ve İngiltere yerel saatlerine çevrilmiştir. Resmî fikstür değişiklikleri ayrıca kontrol edilmelidir.",
+            "",
         ]
-        if model_beats_baseline:
-            lines.append("**Adil oran, model olasılığının matematiksel tersidir; bahis marjı ve model belirsizliği hariçtir.")
+
+    lines += ["## Model doğrulaması", ""]
+    for name, config in STAT_CONFIG.items():
+        coverage = histories[name][1] if isinstance(histories.get(name), tuple) else {
+            "available": 0, "candidate_rows": len(raw_results), "invalid_values": 0
+        }
+        result = diagnostics.get(name, {})
+        lines += [
+            f"### {config['label']}",
+            f"- Geçerli geçmiş maç: {coverage.get('available', 0)} / {len(raw_results)}",
+            f"- Zaman sıralı test maç sayısı: {result.get('matches_evaluated', 0)}",
+        ]
+        if result.get("matches_evaluated", 0):
+            lines += [
+                f"- MAE / RMSE: {result.get('mae_total', float('nan')):.3f} / {result.get('rmse_total', float('nan')):.3f}",
+                f"- Lig ortalaması MAE / RMSE: {result.get('baseline_mae_total', float('nan')):.3f} / {result.get('baseline_rmse_total', float('nan')):.3f}",
+                f"- Brier / Log Loss: {result.get('brier_over', float('nan')):.4f} / {result.get('log_loss_over', float('nan')):.4f}",
+                f"- Lig ortalaması Brier / Log Loss: {result.get('baseline_brier_over', float('nan')):.4f} / {result.get('baseline_log_loss_over', float('nan')):.4f}",
+                f"- Gerçekleşen üst oranı / ortalama tahmin: {result.get('observed_over_rate', float('nan')):.1%} / {result.get('mean_predicted_over_probability', float('nan')):.1%}",
+            ]
+        else:
+            lines.append("- Yeterli test örneği bulunamadı.")
+        if coverage.get("invalid_values", 0):
+            lines.append(f"- Geçersiz istatistik gözlemi: {coverage['invalid_values']}")
+        lines.append("")
 
     lines += [
+        "## Karar ve kapsam sınırları",
+        "- Bu sürüm yalnızca takım korneri, toplam şut ve toplam isabetli şut tahminlerini araştırma amaçlı üretir.",
+        "- Model, aynı sezon içindeki geçmiş veride lig ortalaması baseline'ı ile karşılaştırılır; bu bağımsız sezon testi değildir.",
+        "- Gerçek bahis oranı ve güvenilir ücretsiz korner piyasası akışı bu sürümde bağlı değildir. Oran bulunmadığından EV, CLV veya bahis önerisi üretilmez.",
+        "- Kaynakta topa sahip olma ve pas istatistikleri yoktur; bunlar tahmin edilmiş gibi gösterilmez.",
+        "- Oyuncu bazlı şut, kadro, sakatlık, taktik ve canlı veri henüz bu botta yoktur.",
+        "- Aynı günün sonuçları o günkü maç tahminlerinde eğitim verisine alınmaz; başlama saati geçmiş maçlar rapordan çıkarılır.",
+        "- Kaynak günlük derlenir; canlı skor kaynağı değildir. Veriler sağlayıcıların kendi koşullarına tabidir.",
         "",
-        "## Geçmişe dönük zaman sıralı test",
-        "",
-        f"- Test edilen maç: {diagnostics.get('matches_evaluated', 0)}",
-        f"- Toplam korner MAE: {diagnostics.get('mae_total_corners', float('nan')):.3f}",
-        f"- Toplam korner RMSE: {diagnostics.get('rmse_total_corners', float('nan')):.3f}",
-        f"- Lig ortalaması baseline MAE / RMSE: {diagnostics.get('baseline_mae_total_corners', float('nan')):.3f} / {diagnostics.get('baseline_rmse_total_corners', float('nan')):.3f}",
-        f"- 9.5 üst Brier skoru: {diagnostics.get('brier_over', float('nan')):.4f} (düşük daha iyi)",
-        f"- 9.5 üst log loss: {diagnostics.get('log_loss_over', float('nan')):.4f} (düşük daha iyi)",
-        f"- Lig ortalaması baseline Brier / Log Loss: {diagnostics.get('baseline_brier_over', float('nan')):.4f} / {diagnostics.get('baseline_log_loss_over', float('nan')):.4f}",
-        f"- Gerçekleşen 9.5 üst oranı: {diagnostics.get('observed_over_rate', float('nan')):.1%}",
-        f"- Ortalama tahmin edilen 9.5 üst olasılığı: {diagnostics.get('mean_predicted_over_probability', float('nan')):.1%}",
-        "",
-        "Bu test aynı sezonun geçmiş maçlarında genişleyen pencereyle yapılır; bağımsız sezon testi yerine geçmez. ROI, CLV ve bookmaker marjı bu veri setinde bulunmadığından hesaplanmaz.",
-        "",
-        "## Veri kalitesi ve kapsam",
-        f"- Köşe istatistiği bulunan satır: {len(history)} / {total_result_rows} ({len(history) / max(total_result_rows, 1):.1%}).",
-        "- Aynı tarihli maçlar tahmin edilirken o tarihin sonuçları eğitim verisine alınmaz.",
-        "- Eksik köşe verisi sıfır kabul edilmez; geçersiz ve yinelenen satırlar dışarıda bırakılır.",
-        "- Kaynak verisi günlük yenilenir; canlı skor veya canlı bahis oranı sağlamaz.",
-        "- Kaynak dosyasındaki sağlayıcı alanı sonuç satırını belirtir; korner istatistiği için üst veri dokümantasyonundaki ayrı kaynak notları geçerlidir.",
-        "- Şut ve isabetli şut alanları kaynakta bulunsa da bu sürümde tahmin modeli olarak kullanılmıyor.",
-        "- Kadro, sakatlık, hava, taktik, oran ve kapanış çizgisi verileri henüz entegre değildir.",
-        "",
-        "Veri atfı: [open-matchday](https://github.com/oladeeayo/open-matchday). Kaynağın ticari olmayan kullanım koşullarına tabidir.",
+        "Veri atfı: [open-matchday](https://github.com/oladeeayo/open-matchday). Kişisel/bilgilendirme amaçlı kullanım; sağlayıcı hakları ve kullanım koşulları geçerlidir.",
     ]
+
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    temporary = OUT.with_suffix(".md.tmp")
+    temporary.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    temporary.replace(OUT)
     print(
-        f"Wrote {OUT}; history={len(history)}; upcoming={len(fixtures)}; "
-        f"walk_forward={diagnostics.get('matches_evaluated', 0)}"
+        f"Wrote {OUT}; fixtures={len(fixtures)}; "
+        + "; ".join(
+            f"{name}={histories[name][1]['available'] if isinstance(histories.get(name), tuple) else 0}"
+            for name in STAT_CONFIG
+        )
     )
 
 

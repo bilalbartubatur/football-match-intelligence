@@ -187,7 +187,8 @@ def format_forecast(forecast, line: float) -> str:
     probability = forecast.over_probabilities[line]
     return (
         f"{forecast.home_mean:.1f}/{forecast.away_mean:.1f} "
-        f"({forecast.total_mean:.1f}; P(>{line:.1f}) {probability:.1%})"
+        f"({forecast.total_mean:.1f}; P(>{line:.1f}) {probability:.1%}; "
+        f"nH/nA {forecast.home_sample}/{forecast.away_sample})"
     )
 
 
@@ -419,7 +420,8 @@ def main() -> None:
             lines += [
                 f"- MAE / RMSE: {result.get('mae_total', float('nan')):.3f} / {result.get('rmse_total', float('nan')):.3f}",
                 f"- Lig ortalaması MAE / RMSE: {result.get('baseline_mae_total', float('nan')):.3f} / {result.get('baseline_rmse_total', float('nan')):.3f}",
-                f"- Brier / Log Loss: {result.get('brier_over', float('nan')):.4f} / {result.get('log_loss_over', float('nan')):.4f}",
+                f"- Negatif binom Brier / Log Loss: {result.get('brier_over', float('nan')):.4f} / {result.get('log_loss_over', float('nan')):.4f}",
+                f"- Poisson Brier / Log Loss: {result.get('poisson_brier_over', float('nan')):.4f} / {result.get('poisson_log_loss_over', float('nan')):.4f}",
                 f"- Lig ortalaması Brier / Log Loss: {result.get('baseline_brier_over', float('nan')):.4f} / {result.get('baseline_log_loss_over', float('nan')):.4f}",
                 f"- Gerçekleşen üst oranı / ortalama tahmin: {result.get('observed_over_rate', float('nan')):.1%} / {result.get('mean_predicted_over_probability', float('nan')):.1%}",
             ]

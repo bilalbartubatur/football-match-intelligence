@@ -5,18 +5,24 @@ A research-first, pre-match football statistics forecasting bot. Current scope i
 ## What it does today
 
 - Downloads the 2026/27 Premier League results and fixture CSVs from [open-matchday](https://github.com/oladeeayo/open-matchday).
+- Generates a short-horizon report for fixtures in the next seven days.
 - Uses completed matches with valid corner counts; missing values are never treated as zero.
 - Predicts home, away and total corners using venue-split team attack/defence rates.
 - Shrinks small team samples towards league averages and gives more weight to recent matches.
-- Estimates negative-binomial overdispersion from the training window only.
+- Estimates negative-binomial overdispersion from the training window only; near-Poisson data is not forced into an arbitrary high-dispersion setting.
 - Runs chronological walk-forward evaluation; all matches on a date are forecast from strictly earlier dates.
+- Benchmarks team forecasts against a league-average baseline.
 - Reports MAE, RMSE, Brier score and log loss separately from betting profitability.
 
 ## Data and limitations
 
-The current source is a free, daily-refreshed compilation of public feeds. Its README describes a merge of fixture/result providers and FotMob corner statistics. It is not an official Premier League feed, does not update live, and has no odds, lineups, injuries, xG or possession/passing data. The source uses a fixed CET-1 kickoff-time convention; verify kickoff times against the official Premier League schedule.
+The current source is a free, daily-refreshed compilation of public feeds. Its README describes a merge of fixture/result providers and FotMob corner statistics. It is not an official Premier League feed, does not update live, and has no bookmaker odds, lineups, injuries, xG or possession/passing data. The source uses a fixed CET-1 kickoff-time convention; verify kickoff times against the official Premier League schedule. The source field identifies the provider of the match row; corner statistics may have a separate upstream provider.
 
 The source is offered for informational, non-commercial use with attribution. Review its current terms before redistribution or any commercial use. Do not commit proprietary provider data.
+
+### Odds status
+
+The current feed does not include bookmaker prices. In particular, no permanently free, stable corner-market odds feed has been verified for this project. Some providers expose corners odds only through trials or paid plans; others offer free credits but do not include corner markets. The bot therefore does not invent prices or issue a value-bet recommendation when a real price is unavailable. A future odds adapter must store bookmaker, market, line, decimal price and capture timestamp.
 
 ## Setup
 

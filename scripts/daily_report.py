@@ -88,6 +88,17 @@ def main() -> None:
     model = HistoricalCornerModel().fit(history)
     backtest = walk_forward(history, min_history=MIN_HISTORY, line=9.5)
     diagnostics = summarize(backtest)
+    model_beats_baseline = (
+        diagnostics.get("matches_evaluated", 0) >= 100
+        and diagnostics.get("mae_total_corners", float("inf"))
+        < diagnostics.get("baseline_mae_total_corners", float("-inf"))
+        and diagnostics.get("rmse_total_corners", float("inf"))
+        < diagnostics.get("baseline_rmse_total_corners", float("-inf"))
+        and diagnostics.get("brier_over", float("inf"))
+        < diagnostics.get("baseline_brier_over", float("-inf"))
+        and diagnostics.get("log_loss_over", float("inf"))
+        < diagnostics.get("baseline_log_loss_over", float("-inf"))
+    )
 
     source_counts = (
         results["source"].fillna("unknown").value_counts().to_dict()
@@ -111,6 +122,11 @@ def main() -> None:
         "> Önemli: Bu bir araştırma tahminidir. Olasılıklar henüz bağımsız bir test sezonunda kalibre edilmiş değildir. Bu rapor tek başına bahis önerisi veya kârlılık iddiası değildir.",
         "",
     ]
+    if not model_beats_baseline:
+        lines += [
+            "> MODEL KAPISI KAPALI: Model, lig ortalaması baseline'ını tüm temel ölçümlerde geçemedi. Adil oran ve bahis sinyali üretilmiyor; olasılıklar yalnızca araştırma amaçlı gösteriliyor.",
+            "",
+        ]
 
     if fixtures.empty:
         lines.append(f"Önümüzdeki {LOOKAHEAD_DAYS} gün için fikstür bulunamadı.")
@@ -118,27 +134,41 @@ def main() -> None:
         lines += [
             "## Önümüzdeki 7 günün fikstür tahminleri",
             "",
-            "| Tarih | Saat* | Maç | Ev korner | Dep korner | Toplam | 8.5 Üst | 9.5 Üst | 10.5 Üst | 9.5 adil oran** |",
-            "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|",
         ]
+        if model_beats_baseline:
+            lines += [
+                "| Tarih | Saat* | Maç | Ev korner | Dep korner | Toplam | 8.5 Üst | 9.5 Üst | 10.5 Üst | 9.5 adil oran** |",
+                "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|",
+            ]
+        else:
+            lines += [
+                "| Tarih | Saat* | Maç | Ev korner | Dep korner | Toplam | 8.5 Üst | 9.5 Üst | 10.5 Üst |",
+                "|---|---:|---|---:|---:|---:|---:|---:|---:|",
+            ]
         for fixture in fixtures.itertuples(index=False):
             forecast = model.predict(str(fixture.home), str(fixture.away))
             p85 = forecast.over_probabilities[8.5]
             p95 = forecast.over_probabilities[9.5]
             p105 = forecast.over_probabilities[10.5]
-            fair = (1 / p95) if p95 > 0 else float("inf")
             kickoff = getattr(fixture, "time", "—")
-            lines.append(
+            row = (
                 f"| {fixture.date:%d.%m.%Y} | {kickoff} | "
                 f"{fixture.home} – {fixture.away} | {forecast.home_mean:.2f} | "
                 f"{forecast.away_mean:.2f} | {forecast.total_mean:.2f} | "
-                f"{p85:.1%} | {p95:.1%} | {p105:.1%} | {fair:.2f} |"
+                f"{p85:.1%} | {p95:.1%} | {p105:.1%}"
             )
+            if model_beats_baseline:
+                fair = (1 / p95) if p95 > 0 else float("inf")
+                row += f" | {fair:.2f} |"
+            else:
+                row += " |"
+            lines.append(row)
         lines += [
             "",
             "*Kaynak saatleri CET-1 sabit saat standardındadır; resmî başlama saatiyle teyit edilmelidir.",
-            "**Adil oran, model olasılığının matematiksel tersidir; bahis marjı ve model belirsizliği hariçtir.",
         ]
+        if model_beats_baseline:
+            lines.append("**Adil oran, model olasılığının matematiksel tersidir; bahis marjı ve model belirsizliği hariçtir.")
 
     lines += [
         "",

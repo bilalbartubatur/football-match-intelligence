@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 import time
-from datetime import UTC, date, datetime
+from datetime import date
 from math import isfinite
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -133,7 +133,7 @@ class UKOddsClient:
                 if not isinstance(selection, dict):
                     continue
                 selection_name = str(selection.get("selection_name", "")).strip()
-                match = re.match(r"^(over|under)\s+([0-9]+(?:\.[0-9]+)?)$", selection_name, re.I)
+                match = re.match(r"^(over|under)\s+([0-9]+(?:\.[0-9]+)?)$", selection_name, re.IGNORECASE)
                 if not match:
                     continue
                 line_value = selection.get("line", match.group(2))

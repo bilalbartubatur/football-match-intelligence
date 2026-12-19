@@ -207,6 +207,16 @@ def fetch_corner_odds(fixtures: pd.DataFrame, now: datetime) -> tuple[dict, str]
         return {}, f"Oran sağlayıcısı yanıt vermedi: {exc}"
 
 
+def odds_timestamp_is_fresh(value, now: datetime) -> bool:
+    if not value:
+        return False
+    captured = pd.to_datetime(value, utc=True, errors="coerce")
+    if pd.isna(captured):
+        return False
+    age = pd.Timestamp(now) - captured
+    return timedelta(minutes=-5) <= age <= timedelta(hours=1)
+
+
 def format_forecast(forecast, line: float) -> str:
     probability = forecast.over_probabilities[line]
     return (
@@ -397,9 +407,18 @@ def main() -> None:
             records = odds_by_fixture.get(key, [])
             grouped = {}
             for record in records:
-                group_key = (record["bookmaker_name"], record["line"])
+                if not odds_timestamp_is_fresh(record.get("captured_at"), now):
+                    continue
+                group_key = (
+                    record.get("bookmaker_code"),
+                    record["bookmaker_name"],
+                    record["line"],
+                )
                 grouped.setdefault(group_key, {})[record["selection"].lower()] = record
-            for (bookmaker, line), prices in sorted(grouped.items()):
+            for (bookmaker_code, bookmaker, line), prices in sorted(
+                grouped.items(),
+                key=lambda item: (str(item[0][1]), item[0][2], str(item[0][0])),
+            ):
                 over = prices.get("over")
                 under = prices.get("under")
                 if over is None and under is None:
@@ -428,7 +447,7 @@ def main() -> None:
             lines.append("- Yakın maçlar için toplam korner marketi bulunamadı.")
     lines += [
         "",
-        "Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/alt fiyatlarından hesaplanır. Model olasılıkları doğrulanmış bahis avantajı değildir; bu tablo tek başına bahis kararı oluşturmaz.",
+        "Yalnızca zaman damgası son bir saat içinde olan fiyatlar gösterilir. Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/alt fiyatlarından hesaplanır. Model olasılıkları doğrulanmış bahis avantajı değildir; bu tablo tek başına bahis kararı oluşturmaz.",
         "",
     ]
 

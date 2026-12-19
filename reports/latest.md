@@ -1,6 +1,6 @@
 # Premier League — maç istatistikleri araştırma raporu
 
-Üretim zamanı: 2026-12-19 10:10 UTC
+Üretim zamanı: 2026-12-19 10:12 UTC
 Kapsam: yalnızca Premier League 2026/27; üretim anından sonraki 7 gün.
 Sonuç verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv)
 Fikstür verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/fixtures_2627.csv)
@@ -34,6 +34,22 @@ Saatler kaynak dosyanın sabit UTC+1 saatinden Türkiye ve İngiltere yerel saat
 - Bu rapor çalışmasında doğrulanmış bookmaker oranı alınamadı.
 
 Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/alt fiyatlarından hesaplanır. Model olasılıkları doğrulanmış bahis avantajı değildir; bu tablo tek başına bahis kararı oluşturmaz.
+
+## İleriye dönük kâğıt üzerinde test
+
+- Kaydedilmiş ilk tahmin: 30
+- Sonuçla eşleşip kapanan tahmin: 0
+- Bekleyen tahmin: 30
+- Aynı maç/istatistik/çizgi için ilk kaydedilen tahmin değiştirilmez; maç sonucu kaynakta görününce kapanır.
+
+### Korner
+- Henüz sonuçla kapanmış ileri test maçı yok.
+
+### Şut
+- Henüz sonuçla kapanmış ileri test maçı yok.
+
+### İsabetli şut
+- Henüz sonuçla kapanmış ileri test maçı yok.
 
 ## Model doğrulaması
 
@@ -73,10 +89,12 @@ Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/al
 ## Karar ve kapsam sınırları
 - Bu sürüm yalnızca takım korneri, toplam şut ve toplam isabetli şut tahminlerini araştırma amaçlı üretir.
 - Model, aynı sezon içindeki geçmiş veride lig ortalaması baseline'ı ile karşılaştırılır; bu bağımsız sezon testi değildir.
-- Gerçek bahis oranı ve güvenilir ücretsiz korner piyasası akışı bu sürümde bağlı değildir. Oran bulunmadığından EV, CLV veya bahis önerisi üretilmez.
+- Gerçek toplam korner oranları yalnızca UK Odds API anahtarı GitHub Actions secret olarak eklenirse çekilir; ücretsiz katman 10Bet ve BetFred ile sınırlıdır. Türkiye bahis şirketleri bu kaynakta garanti edilmez.
+- Oran akışı kapalıysa fiyat veya EV üretilmez. Modelin bağımsız doğrulaması tamamlanmadan bahis önerisi verilmez.
 - Kaynakta topa sahip olma ve pas istatistikleri yoktur; bunlar tahmin edilmiş gibi gösterilmez.
 - Oyuncu bazlı şut, kadro, sakatlık, taktik ve canlı veri henüz bu botta yoktur.
 - Aynı günün sonuçları o günkü maç tahminlerinde eğitim verisine alınmaz; başlama saati geçmiş maçlar rapordan çıkarılır.
 - Kaynak günlük derlenir; canlı skor kaynağı değildir. Veriler sağlayıcıların kendi koşullarına tabidir.
 
 Veri atfı: [open-matchday](https://github.com/oladeeayo/open-matchday). Kişisel/bilgilendirme amaçlı kullanım; sağlayıcı hakları ve kullanım koşulları geçerlidir.
+Oran atfı: [UK Odds API](https://docs.ukoddsapi.com/) — yalnızca anahtar etkinleştirilmişse.

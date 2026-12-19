@@ -28,7 +28,7 @@ class HistoricalCornerModel:
         self,
         prior_weight: float = 6.0,
         half_life_days: float = 120.0,
-        min_dispersion: float = 0.03,
+        min_dispersion: float = 0.001,
         max_dispersion: float = 0.60,
     ):
         if prior_weight < 0 or half_life_days <= 0:

@@ -59,6 +59,20 @@ def test_total_corner_odds_parser_ignores_other_corner_markets():
                      "bookmaker_name": "Book A", "status": "Active"},
                 ],
             },
+            {
+                "market_name": "Total Corners - 1st Half",
+                "selections": [
+                    {"selection_name": "Over 4.5", "line": "4.5", "odds": 1.3,
+                     "bookmaker_name": "Book A", "status": "Active"},
+                ],
+            },
+            {
+                "market_name": "Total Home Corners",
+                "selections": [
+                    {"selection_name": "Over 5.5", "line": "5.5", "odds": 1.4,
+                     "bookmaker_name": "Book A", "status": "Active"},
+                ],
+            },
         ],
     }
     records = client.total_corner_odds("evt_test")

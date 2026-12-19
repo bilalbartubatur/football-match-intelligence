@@ -5,6 +5,7 @@ A research-first, pre-match football statistics bot. Current competition scope i
 ## Current capabilities
 
 - Daily report for upcoming Premier League fixtures, filtered to matches that have not kicked off yet.
+- Immutable first-seen forecast ledger in `reports/paper_predictions.csv`; settled automatically when results arrive, enabling genuine forward paper testing.
 - Home/away team forecasts for total corners, total shots and shots on target.
 - Venue-split team attack/defence rates, recency weighting and shrinkage towards league averages.
 - Negative-binomial count distributions with dispersion estimated from each training window.
@@ -42,6 +43,7 @@ Never put the key in source code, a CSV, or a public commit. Without this secret
 - Invalid or impossible observations are discarded or cause the run to fail; they are never silently converted to zero.
 - Model forecasts are compared with a league-average baseline. A model that loses to the baseline is explicitly labelled as such.
 - Same-season walk-forward tests are diagnostic, not independent season validation.
+- The forward paper ledger preserves the first pre-match forecast for each fixture/stat/line and settles it against later results; it must accumulate a meaningful sample before any betting edge can be considered.
 - Model probabilities are not labelled as value bets. No EV recommendation is produced until the model has independent validation, calibration and forward paper-trading evidence.
 - Market overround is removed only when both Over and Under prices for the same bookmaker and line are present.
 - Odds timestamps are retained so stale prices can be identified.

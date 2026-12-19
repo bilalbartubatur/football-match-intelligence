@@ -45,6 +45,7 @@ def test_paper_predictions_are_recorded_once_and_later_settled():
         "2026-12-19T11:00:00Z",
     )
     assert len(repeated) == 1
+    assert repeated.iloc[0]["model_version"] == "venue-split-shrunk-nb-v1"
     assert repeated.iloc[0]["captured_at_utc"] == "2026-12-19T10:00:00Z"
 
     results = pd.DataFrame([{

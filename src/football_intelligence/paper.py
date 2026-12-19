@@ -34,15 +34,19 @@ PAPER_COLUMNS = [
 ]
 
 
+def _complete_ledger(ledger: pd.DataFrame) -> pd.DataFrame:
+    completed = ledger.copy()
+    for column in PAPER_COLUMNS:
+        if column not in completed:
+            completed[column] = pd.NA
+    return completed[PAPER_COLUMNS].copy()
+
+
 def load_ledger(path: str | Path) -> pd.DataFrame:
     file_path = Path(path)
     if not file_path.exists():
-        return pd.DataFrame(columns=PAPER_COLUMNS)
-    ledger = pd.read_csv(file_path)
-    for column in PAPER_COLUMNS:
-        if column not in ledger:
-            ledger[column] = pd.NA
-    return ledger[PAPER_COLUMNS].copy()
+        return _complete_ledger(pd.DataFrame())
+    return _complete_ledger(pd.read_csv(file_path))
 
 
 def settle_predictions(
@@ -61,7 +65,7 @@ def settle_predictions(
     source["away"] = source["away"].astype("string").str.strip()
     source = source.dropna(subset=["date", "home", "away"])
     source = source.drop_duplicates(subset=["date", "home", "away"])
-    updated = ledger.copy()
+    updated = _complete_ledger(ledger)
 
     for index, prediction in updated.iterrows():
         if pd.notna(prediction["actual_total"]):
@@ -107,9 +111,7 @@ def add_predictions(
     captured_at_utc: str,
 ) -> pd.DataFrame:
     """Record the first forecast per fixture/stat/line; never overwrite it."""
-    updated = ledger.copy()
-    if updated.empty:
-        updated = pd.DataFrame(columns=PAPER_COLUMNS)
+    updated = _complete_ledger(ledger)
     existing = set()
     if not updated.empty:
         existing = {

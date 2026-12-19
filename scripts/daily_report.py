@@ -105,7 +105,10 @@ def prepare_stat_history(
     if missing:
         raise ValueError(f"Upstream results missing columns: {sorted(missing)}")
 
-    frame = results[["date", "home", "away", home_column, away_column]].copy()
+    selected_columns = ["date", "home", "away", home_column, away_column]
+    if home_column == "home_target" and {"home_shots", "away_shots"}.issubset(results.columns):
+        selected_columns.extend(["home_shots", "away_shots"])
+    frame = results[selected_columns].copy()
     frame["date"] = pd.to_datetime(frame["date"], utc=True, errors="coerce")
     frame["home"] = frame["home"].astype("string").str.strip()
     frame["away"] = frame["away"].astype("string").str.strip()
@@ -127,6 +130,20 @@ def prepare_stat_history(
         invalid_count += int(invalid.sum())
         numeric.loc[invalid] = float("nan")
         frame[column] = numeric
+
+    if home_column == "home_target":
+        for target_column, shots_column in (
+            ("home_target", "home_shots"),
+            ("away_target", "away_shots"),
+        ):
+            if shots_column in frame:
+                target_values = pd.to_numeric(frame[target_column], errors="coerce")
+                shot_values = pd.to_numeric(frame[shots_column], errors="coerce")
+                impossible = target_values.notna() & shot_values.notna() & (
+                    target_values > shot_values
+                )
+                invalid_count += int(impossible.sum())
+                frame.loc[impossible, target_column] = float("nan")
 
     before = len(frame)
     frame = frame.dropna(subset=[home_column, away_column])
@@ -366,6 +383,7 @@ def main() -> None:
         lines += [
             "",
             "Saatler kaynak dosyanın sabit UTC+1 saatinden Türkiye ve İngiltere yerel saatlerine çevrilmiştir. Resmî fikstür değişiklikleri ayrıca kontrol edilmelidir.",
+            "nH/nA, ev sahibi takımın iç saha ve deplasman takımının deplasman maç sayısıdır. Olasılıklar henüz kalibre edilmiş bahis olasılıkları değildir.",
             "",
         ]
 

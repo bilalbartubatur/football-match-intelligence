@@ -473,6 +473,16 @@ def main() -> None:
         else:
             lines += [f"### {config['label']}", "- Henüz sonuçla kapanmış ileri test maçı yok.", ""]
 
+    lines += [
+        "## Bahis kararı",
+        "",
+        "- **NO BET / yalnızca araştırma.** Bu sürüm otomatik bahis önerisi veya kupon talimatı üretmez.",
+        f"- İleriye dönük testte kapanan tahmin sayısı: {settled_count}; güvenilir bir karar eşiği için henüz yeterli değil.",
+        "- Yalnızca tek sezon verisi mevcut; bağımsız sezon testi ve olasılık kalibrasyonu tamamlanmadı.",
+        "- Gerçek oranlar olsa bile model bu doğrulama şartları tamamlanmadan bahis avantajı ilan etmeyecek.",
+        "",
+    ]
+
     lines += ["## Model doğrulaması", ""]
     for name, config in STAT_CONFIG.items():
         coverage = histories[name][1] if isinstance(histories.get(name), tuple) else {

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from scipy.stats import nbinom
+from scipy.stats import nbinom, poisson
 
 from .metrics import brier_score, log_loss, mae, rmse
 from .model import HistoricalTeamCountModel
@@ -67,6 +67,9 @@ def walk_forward(
                 "baseline_total": baseline_mean,
                 "over_line": line,
                 "over_probability": forecast.over_probabilities[line],
+                "poisson_over_probability": float(
+                    poisson.sf(int(np.floor(line)), forecast.total_mean)
+                ),
                 "baseline_over_probability": baseline_over_probability,
                 "over_result": float(actual_total > line),
                 "training_matches": len(complete_history),
@@ -83,6 +86,12 @@ def summarize(results: pd.DataFrame) -> dict:
         "rmse_total": rmse(results.actual_total, results.predicted_total),
         "brier_over": brier_score(results.over_result, results.over_probability),
         "log_loss_over": log_loss(results.over_result, results.over_probability),
+        "poisson_brier_over": brier_score(
+            results.over_result, results.poisson_over_probability
+        ),
+        "poisson_log_loss_over": log_loss(
+            results.over_result, results.poisson_over_probability
+        ),
         "observed_over_rate": float(results.over_result.mean()),
         "mean_predicted_over_probability": float(results.over_probability.mean()),
     }

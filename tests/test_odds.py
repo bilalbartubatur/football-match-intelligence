@@ -1,10 +1,10 @@
 import pytest
 
 from football_intelligence.odds import (
+    UKOddsClient,
     match_event,
     normalize_team,
     remove_overround,
-    UKOddsClient,
 )
 
 
@@ -36,3 +36,32 @@ def test_remove_overround_requires_both_prices():
 def test_odds_client_rejects_blank_api_key():
     with pytest.raises(ValueError, match="API key"):
         UKOddsClient("")
+
+
+def test_total_corner_odds_parser_ignores_other_corner_markets():
+    client = UKOddsClient("test-key")
+    client._get_json = lambda path, params: {
+        "captured_at": "2026-12-19T10:00:00Z",
+        "markets": [
+            {
+                "market_name": "Total Corners",
+                "selections": [
+                    {"selection_name": "Over 9.5", "line": "9.5", "odds": 1.25,
+                     "bookmaker_name": "Book A", "status": "Active"},
+                    {"selection_name": "Under 9.5", "line": "9.5", "odds": 4.5,
+                     "bookmaker_name": "Book A", "status": "Active"},
+                ],
+            },
+            {
+                "market_name": "Total Corners 3-Way",
+                "selections": [
+                    {"selection_name": "Over 9.5", "line": "9.5", "odds": 1.2,
+                     "bookmaker_name": "Book A", "status": "Active"},
+                ],
+            },
+        ],
+    }
+    records = client.total_corner_odds("evt_test")
+    assert len(records) == 2
+    assert {record["selection"] for record in records} == {"Over", "Under"}
+    assert all(record["captured_at"] == "2026-12-19T10:00:00Z" for record in records)

@@ -50,6 +50,8 @@ def test_total_corner_odds_parser_ignores_other_corner_markets():
                      "bookmaker_name": "Book A", "status": "Active"},
                     {"selection_name": "Under 9.5", "line": "9.5", "odds": 4.5,
                      "bookmaker_name": "Book A", "status": "Active"},
+                    {"selection_name": "Over 9.0", "line": "9.0", "odds": 1.3,
+                     "bookmaker_name": "Book A", "status": "Active"},
                 ],
             },
             {

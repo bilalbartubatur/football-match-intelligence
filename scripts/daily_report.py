@@ -121,7 +121,7 @@ def prepare_stat_history(
     invalid_count = 0
     for column in (home_column, away_column):
         original = frame[column]
-        numeric = pd.to_numeric(original, errors="coerce")
+        numeric = pd.to_numeric(original, errors="coerce").astype("float64")
         bad_text = original.notna() & numeric.isna()
         values = numeric.to_numpy(dtype=float, na_value=float("nan"))
         invalid = bad_text.to_numpy() | (

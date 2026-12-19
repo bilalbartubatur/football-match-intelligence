@@ -130,7 +130,17 @@ class UKOddsClient:
             normalized_market = market_name.casefold()
             if "total corner" not in normalized_market:
                 continue
-            if "3-way" in normalized_market or "handicap" in normalized_market:
+            excluded_market_terms = (
+                "3-way",
+                "handicap",
+                "1st half",
+                "first half",
+                "2nd half",
+                "second half",
+                "home",
+                "away",
+            )
+            if any(term in normalized_market for term in excluded_market_terms):
                 continue
             for selection in market.get("selections", []):
                 if not isinstance(selection, dict):

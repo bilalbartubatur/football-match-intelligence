@@ -1,6 +1,6 @@
 # Premier League — maç istatistikleri araştırma raporu
 
-Üretim zamanı: 2026-12-19 10:07 UTC
+Üretim zamanı: 2026-12-19 10:08 UTC
 Kapsam: yalnızca Premier League 2026/27; üretim anından sonraki 7 gün.
 Sonuç verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv)
 Fikstür verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/fixtures_2627.csv)
@@ -26,6 +26,14 @@ Kaynakta son tamamlanmış maç tarihi: 2026-12-14 (5 gün önce).
 | 21.12.2026 | 21.12 23:00 | 21.12 20:00 | Chelsea – Aston Villa | 5.7/4.3 (9.9; P(>9.5) 52.6%) | 16.0/13.1 (29.1; P(>23.5) 84.2%) | 5.4/4.3 (9.7; P(>8.5) 62.4%) |
 
 Saatler kaynak dosyanın sabit UTC+1 saatinden Türkiye ve İngiltere yerel saatlerine çevrilmiştir. Resmî fikstür değişiklikleri ayrıca kontrol edilmelidir.
+
+## Gerçek maç toplam korner oranları
+
+- Oran API anahtarı ayarlanmamış; oranlar alınmadı.
+
+- Bu rapor çalışmasında doğrulanmış bookmaker oranı alınamadı.
+
+Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/alt fiyatlarından hesaplanır. Model olasılıkları doğrulanmış bahis avantajı değildir; bu tablo tek başına bahis kararı oluşturmaz.
 
 ## Model doğrulaması
 

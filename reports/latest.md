@@ -1,61 +1,71 @@
-# Premier League — korner araştırma raporu
+# Premier League — maç istatistikleri araştırma raporu
 
-Üretim zamanı (UTC): 2026-12-19 10:05
-Lig kapsamı: yalnızca Premier League, 2026/27 sezonu; sonraki 7 gün.
-Veri: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv) — ücretsiz, API anahtarsız.
-Geçerli geçmiş maç: 150 / ham sonuç satırı: 150.
-Sonuç satırı sağlayıcı dağılımı: fixturedl: 150.
-Negatif binom aşırı yayılım parametresi (eğitim verisinden): 0.016.
+Üretim zamanı: 2026-12-19 10:07 UTC
+Kapsam: yalnızca Premier League 2026/27; üretim anından sonraki 7 gün.
+Sonuç verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv)
+Fikstür verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/fixtures_2627.csv)
+Resmî fikstür kontrolü: [Premier League](https://www.premierleague.com/en/news/4675097)
+Kaynak son derleme: 2026-12-19T04:41:24Z
+Kaynakta son tamamlanmış maç tarihi: 2026-12-14 (5 gün önce).
 
-> Önemli: Bu bir araştırma tahminidir. Olasılıklar henüz bağımsız bir test sezonunda kalibre edilmiş değildir. Bu rapor tek başına bahis önerisi veya kârlılık iddiası değildir.
+> Bu rapor maç öncesi istatistik araştırmasıdır. Model olasılıkları bahis tavsiyesi değildir; henüz bağımsız sezon doğrulaması ve ileriye dönük kâğıt üzerinde takip tamamlanmamıştır.
 
-> MODEL KAPISI KAPALI: Model, lig ortalaması baseline'ını tüm temel ölçümlerde geçemedi. Adil oran ve bahis sinyali üretilmiyor; olasılıklar yalnızca araştırma amaçlı gösteriliyor.
+## Yaklaşan maçlar
 
-## Önümüzdeki 7 günün fikstür tahminleri
+| Tarih | Türkiye saati | İngiltere saati | Maç | Korner: ev/deplasman (toplam; üst olasılığı) | Şut: ev/deplasman (toplam; üst olasılığı) | İsabetli şut: ev/deplasman (toplam; üst olasılığı) |
+|---|---:|---:|---|---:|---:|---:|
+| 19.12.2026 | 19.12 15:30 | 19.12 12:30 | Brentford – Newcastle | 5.1/4.6 (9.6; P(>9.5) 49.0%) | 15.1/12.3 (27.5; P(>23.5) 76.1%) | 4.8/3.8 (8.7; P(>8.5) 49.6%) |
+| 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Bournemouth – Coventry | 5.4/4.0 (9.5; P(>9.5) 46.8%) | 17.0/11.5 (28.6; P(>23.5) 81.7%) | 5.5/3.4 (8.9; P(>8.5) 52.3%) |
+| 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Leeds – Fulham | 5.5/4.4 (9.8; P(>9.5) 51.2%) | 14.9/11.5 (26.5; P(>23.5) 70.1%) | 4.4/3.7 (8.1; P(>8.5) 41.7%) |
+| 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Man City – Hull | 6.4/4.2 (10.6; P(>9.5) 60.5%) | 15.5/10.8 (26.3; P(>23.5) 69.4%) | 5.3/3.6 (8.9; P(>8.5) 52.8%) |
+| 19.12.2026 | 19.12 20:30 | 19.12 17:30 | Liverpool – Spurs | 5.7/4.8 (10.5; P(>9.5) 59.2%) | 15.5/12.4 (27.8; P(>23.5) 78.0%) | 4.9/3.5 (8.4; P(>8.5) 45.6%) |
+| 20.12.2026 | 20.12 17:00 | 20.12 14:00 | Brighton – Ipswich | 5.2/4.4 (9.6; P(>9.5) 48.4%) | 16.9/11.0 (27.9; P(>23.5) 78.4%) | 5.5/3.2 (8.7; P(>8.5) 50.7%) |
+| 20.12.2026 | 20.12 17:00 | 20.12 14:00 | Nott'm Forest – Everton | 5.4/4.6 (10.0; P(>9.5) 53.3%) | 15.2/12.0 (27.2; P(>23.5) 74.9%) | 4.5/3.5 (8.0; P(>8.5) 40.7%) |
+| 20.12.2026 | 20.12 17:00 | 20.12 14:00 | Sunderland – Crystal Palace | 5.9/3.6 (9.5; P(>9.5) 47.1%) | 15.7/11.1 (26.8; P(>23.5) 72.4%) | 5.0/3.7 (8.7; P(>8.5) 50.1%) |
+| 20.12.2026 | 20.12 19:30 | 20.12 16:30 | Arsenal – Man Utd | 5.5/4.7 (10.2; P(>9.5) 55.7%) | 15.5/13.3 (28.8; P(>23.5) 82.7%) | 5.8/3.9 (9.7; P(>8.5) 63.2%) |
+| 21.12.2026 | 21.12 23:00 | 21.12 20:00 | Chelsea – Aston Villa | 5.7/4.3 (9.9; P(>9.5) 52.6%) | 16.0/13.1 (29.1; P(>23.5) 84.2%) | 5.4/4.3 (9.7; P(>8.5) 62.4%) |
 
-| Tarih | Saat* | Maç | Ev korner | Dep korner | Toplam | 8.5 Üst | 9.5 Üst | 10.5 Üst |
-|---|---:|---|---:|---:|---:|---:|---:|---:|
-| 19.12.2026 | 13:30 | Brentford – Newcastle | 5.05 | 4.59 | 9.64 | 61.1% | 49.0% | 37.5% |
-| 19.12.2026 | 16:00 | Bournemouth – Coventry | 5.44 | 4.02 | 9.46 | 59.0% | 46.8% | 35.4% |
-| 19.12.2026 | 16:00 | Leeds – Fulham | 5.47 | 4.36 | 9.83 | 63.1% | 51.2% | 39.6% |
-| 19.12.2026 | 16:00 | Man City – Hull | 6.45 | 4.20 | 10.65 | 71.5% | 60.5% | 49.1% |
-| 19.12.2026 | 18:30 | Liverpool – Spurs | 5.71 | 4.81 | 10.52 | 70.3% | 59.2% | 47.7% |
-| 20.12.2026 | 15:00 | Brighton – Ipswich | 5.19 | 4.40 | 9.59 | 60.5% | 48.4% | 36.9% |
-| 20.12.2026 | 15:00 | Nott'm Forest – Everton | 5.37 | 4.63 | 10.00 | 65.0% | 53.3% | 41.7% |
-| 20.12.2026 | 15:00 | Sunderland – Crystal Palace | 5.88 | 3.60 | 9.48 | 59.3% | 47.1% | 35.6% |
-| 20.12.2026 | 17:30 | Arsenal – Man Utd | 5.52 | 4.70 | 10.21 | 67.2% | 55.7% | 44.1% |
-| 21.12.2026 | 21:00 | Chelsea – Aston Villa | 5.66 | 4.28 | 9.94 | 64.4% | 52.6% | 41.0% |
-| 26.12.2026 | 13:30 | Aston Villa – Leeds | 5.57 | 4.05 | 9.62 | 60.9% | 48.8% | 37.3% |
-| 26.12.2026 | 16:00 | Everton – Sunderland | 5.94 | 4.03 | 9.97 | 64.7% | 52.9% | 41.3% |
-| 26.12.2026 | 16:00 | Fulham – Brighton | 5.26 | 4.15 | 9.41 | 58.5% | 46.3% | 34.8% |
-| 26.12.2026 | 16:00 | Ipswich – Brentford | 4.79 | 4.38 | 9.17 | 55.7% | 43.4% | 32.1% |
-| 26.12.2026 | 16:00 | Spurs – Bournemouth | 5.65 | 4.18 | 9.83 | 63.2% | 51.3% | 39.7% |
-| 26.12.2026 | 18:30 | Hull – Liverpool | 5.06 | 5.00 | 10.07 | 65.7% | 54.0% | 42.4% |
-| 26.12.2026 | 21:00 | Newcastle – Man City | 5.46 | 4.47 | 9.93 | 64.3% | 52.5% | 40.9% |
+Saatler kaynak dosyanın sabit UTC+1 saatinden Türkiye ve İngiltere yerel saatlerine çevrilmiştir. Resmî fikstür değişiklikleri ayrıca kontrol edilmelidir.
 
-*Kaynak saatleri CET-1 sabit saat standardındadır; resmî başlama saatiyle teyit edilmelidir.
+## Model doğrulaması
 
-## Geçmişe dönük zaman sıralı test
+### Korner
+- Geçerli geçmiş maç: 150 / 150
+- Zaman sıralı test maç sayısı: 120
+- Baseline karşılaştırması: baseline'ı geçemedi veya yeterli test örneği yok.
+- MAE / RMSE: 2.705 / 3.481
+- Lig ortalaması MAE / RMSE: 2.683 / 3.444
+- Brier / Log Loss: 0.2580 / 0.7094
+- Lig ortalaması Brier / Log Loss: 0.2546 / 0.7024
+- Gerçekleşen üst oranı / ortalama tahmin: 54.2% / 47.0%
 
-- Test edilen maç: 120
-- Toplam korner MAE: nan
-- Toplam korner RMSE: nan
-- Lig ortalaması baseline MAE / RMSE: nan / nan
-- 9.5 üst Brier skoru: 0.2580 (düşük daha iyi)
-- 9.5 üst log loss: 0.7094 (düşük daha iyi)
-- Lig ortalaması baseline Brier / Log Loss: 0.2546 / 0.7024
-- Gerçekleşen 9.5 üst oranı: 54.2%
-- Ortalama tahmin edilen 9.5 üst olasılığı: 47.0%
+### Şut
+- Geçerli geçmiş maç: 150 / 150
+- Zaman sıralı test maç sayısı: 120
+- Baseline karşılaştırması: lig ortalaması baseline'ını geçti.
+- MAE / RMSE: 4.414 / 5.297
+- Lig ortalaması MAE / RMSE: 4.444 / 5.384
+- Brier / Log Loss: 0.1729 / 0.5287
+- Lig ortalaması Brier / Log Loss: 0.1757 / 0.5366
+- Gerçekleşen üst oranı / ortalama tahmin: 77.5% / 75.3%
 
-Bu test aynı sezonun geçmiş maçlarında genişleyen pencereyle yapılır; bağımsız sezon testi yerine geçmez. ROI, CLV ve bookmaker marjı bu veri setinde bulunmadığından hesaplanmaz.
+### İsabetli şut
+- Geçerli geçmiş maç: 150 / 150
+- Zaman sıralı test maç sayısı: 120
+- Baseline karşılaştırması: lig ortalaması baseline'ını geçti.
+- MAE / RMSE: 2.429 / 2.970
+- Lig ortalaması MAE / RMSE: 2.446 / 2.988
+- Brier / Log Loss: 0.2484 / 0.6899
+- Lig ortalaması Brier / Log Loss: 0.2502 / 0.6936
+- Gerçekleşen üst oranı / ortalama tahmin: 52.5% / 49.6%
 
-## Veri kalitesi ve kapsam
-- Köşe istatistiği bulunan satır: 150 / 150 (100.0%).
-- Aynı tarihli maçlar tahmin edilirken o tarihin sonuçları eğitim verisine alınmaz.
-- Eksik köşe verisi sıfır kabul edilmez; geçersiz ve yinelenen satırlar dışarıda bırakılır.
-- Kaynak verisi günlük yenilenir; canlı skor veya canlı bahis oranı sağlamaz.
-- Kaynak dosyasındaki sağlayıcı alanı sonuç satırını belirtir; korner istatistiği için üst veri dokümantasyonundaki ayrı kaynak notları geçerlidir.
-- Şut ve isabetli şut alanları kaynakta bulunsa da bu sürümde tahmin modeli olarak kullanılmıyor.
-- Kadro, sakatlık, hava, taktik, oran ve kapanış çizgisi verileri henüz entegre değildir.
+## Karar ve kapsam sınırları
+- Bu sürüm yalnızca takım korneri, toplam şut ve toplam isabetli şut tahminlerini araştırma amaçlı üretir.
+- Model, aynı sezon içindeki geçmiş veride lig ortalaması baseline'ı ile karşılaştırılır; bu bağımsız sezon testi değildir.
+- Gerçek bahis oranı ve güvenilir ücretsiz korner piyasası akışı bu sürümde bağlı değildir. Oran bulunmadığından EV, CLV veya bahis önerisi üretilmez.
+- Kaynakta topa sahip olma ve pas istatistikleri yoktur; bunlar tahmin edilmiş gibi gösterilmez.
+- Oyuncu bazlı şut, kadro, sakatlık, taktik ve canlı veri henüz bu botta yoktur.
+- Aynı günün sonuçları o günkü maç tahminlerinde eğitim verisine alınmaz; başlama saati geçmiş maçlar rapordan çıkarılır.
+- Kaynak günlük derlenir; canlı skor kaynağı değildir. Veriler sağlayıcıların kendi koşullarına tabidir.
 
-Veri atfı: [open-matchday](https://github.com/oladeeayo/open-matchday). Kaynağın ticari olmayan kullanım koşullarına tabidir.
+Veri atfı: [open-matchday](https://github.com/oladeeayo/open-matchday). Kişisel/bilgilendirme amaçlı kullanım; sağlayıcı hakları ve kullanım koşulları geçerlidir.

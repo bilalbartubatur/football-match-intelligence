@@ -15,6 +15,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: premier-league-daily-report
+  cancel-in-progress: true
+
 jobs:
   report:
     runs-on: ubuntu-latest
@@ -34,6 +38,7 @@ jobs:
           git add reports/latest.md
           if ! git diff --cached --quiet; then
             git commit -m "Update daily Premier League report"
+            git pull --rebase origin main
             git push
           fi
       - name: Upload report artifact

@@ -5,6 +5,7 @@ import json
 import os
 import time
 import urllib.request
+from urllib.error import URLError
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -60,7 +61,7 @@ def read_text(url: str) -> str:
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
                 return response.read().decode("utf-8-sig")
-        except Exception as exc:
+        except (URLError, TimeoutError, UnicodeDecodeError) as exc:
             last_error = exc
             if attempt < 2:
                 time.sleep(2**attempt)
@@ -143,7 +144,7 @@ def np_isfinite(values):
 def load_source_metadata() -> dict:
     try:
         return json.loads(read_text(BUILD_URL))
-    except Exception:
+    except (RuntimeError, json.JSONDecodeError, UnicodeDecodeError):
         return {}
 
 
@@ -212,7 +213,6 @@ def main() -> None:
 
     histories = {}
     models = {}
-    backtests = {}
     diagnostics = {}
     for name, config in STAT_CONFIG.items():
         history, coverage = prepare_stat_history(

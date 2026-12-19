@@ -415,7 +415,7 @@ def main() -> None:
                     record["line"],
                 )
                 grouped.setdefault(group_key, {})[record["selection"].lower()] = record
-            for (bookmaker_code, bookmaker, line), prices in sorted(
+            for (_bookmaker_code, bookmaker, line), prices in sorted(
                 grouped.items(),
                 key=lambda item: (str(item[0][1]), item[0][2], str(item[0][0])),
             ):

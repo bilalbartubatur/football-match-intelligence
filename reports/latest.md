@@ -1,6 +1,6 @@
 # Premier League — maç istatistikleri araştırma raporu
 
-Üretim zamanı: 2026-12-19 10:08 UTC
+Üretim zamanı: 2026-12-19 10:10 UTC
 Kapsam: yalnızca Premier League 2026/27; üretim anından sonraki 7 gün.
 Sonuç verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv)
 Fikstür verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/fixtures_2627.csv)
@@ -14,16 +14,16 @@ Kaynakta son tamamlanmış maç tarihi: 2026-12-14 (5 gün önce).
 
 | Tarih | Türkiye saati | İngiltere saati | Maç | Korner: ev/deplasman (toplam; üst olasılığı) | Şut: ev/deplasman (toplam; üst olasılığı) | İsabetli şut: ev/deplasman (toplam; üst olasılığı) |
 |---|---:|---:|---|---:|---:|---:|
-| 19.12.2026 | 19.12 15:30 | 19.12 12:30 | Brentford – Newcastle | 5.1/4.6 (9.6; P(>9.5) 49.0%) | 15.1/12.3 (27.5; P(>23.5) 76.1%) | 4.8/3.8 (8.7; P(>8.5) 49.6%) |
-| 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Bournemouth – Coventry | 5.4/4.0 (9.5; P(>9.5) 46.8%) | 17.0/11.5 (28.6; P(>23.5) 81.7%) | 5.5/3.4 (8.9; P(>8.5) 52.3%) |
-| 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Leeds – Fulham | 5.5/4.4 (9.8; P(>9.5) 51.2%) | 14.9/11.5 (26.5; P(>23.5) 70.1%) | 4.4/3.7 (8.1; P(>8.5) 41.7%) |
-| 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Man City – Hull | 6.4/4.2 (10.6; P(>9.5) 60.5%) | 15.5/10.8 (26.3; P(>23.5) 69.4%) | 5.3/3.6 (8.9; P(>8.5) 52.8%) |
-| 19.12.2026 | 19.12 20:30 | 19.12 17:30 | Liverpool – Spurs | 5.7/4.8 (10.5; P(>9.5) 59.2%) | 15.5/12.4 (27.8; P(>23.5) 78.0%) | 4.9/3.5 (8.4; P(>8.5) 45.6%) |
-| 20.12.2026 | 20.12 17:00 | 20.12 14:00 | Brighton – Ipswich | 5.2/4.4 (9.6; P(>9.5) 48.4%) | 16.9/11.0 (27.9; P(>23.5) 78.4%) | 5.5/3.2 (8.7; P(>8.5) 50.7%) |
-| 20.12.2026 | 20.12 17:00 | 20.12 14:00 | Nott'm Forest – Everton | 5.4/4.6 (10.0; P(>9.5) 53.3%) | 15.2/12.0 (27.2; P(>23.5) 74.9%) | 4.5/3.5 (8.0; P(>8.5) 40.7%) |
-| 20.12.2026 | 20.12 17:00 | 20.12 14:00 | Sunderland – Crystal Palace | 5.9/3.6 (9.5; P(>9.5) 47.1%) | 15.7/11.1 (26.8; P(>23.5) 72.4%) | 5.0/3.7 (8.7; P(>8.5) 50.1%) |
-| 20.12.2026 | 20.12 19:30 | 20.12 16:30 | Arsenal – Man Utd | 5.5/4.7 (10.2; P(>9.5) 55.7%) | 15.5/13.3 (28.8; P(>23.5) 82.7%) | 5.8/3.9 (9.7; P(>8.5) 63.2%) |
-| 21.12.2026 | 21.12 23:00 | 21.12 20:00 | Chelsea – Aston Villa | 5.7/4.3 (9.9; P(>9.5) 52.6%) | 16.0/13.1 (29.1; P(>23.5) 84.2%) | 5.4/4.3 (9.7; P(>8.5) 62.4%) |
+| 19.12.2026 | 19.12 15:30 | 19.12 12:30 | Brentford – Newcastle | 5.1/4.6 (9.6; P(>9.5) 49.0%; nH/nA 8/7) | 15.1/12.3 (27.5; P(>23.5) 76.1%; nH/nA 8/7) | 4.8/3.8 (8.7; P(>8.5) 49.6%; nH/nA 8/7) |
+| 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Bournemouth – Coventry | 5.4/4.0 (9.5; P(>9.5) 46.8%; nH/nA 8/7) | 17.0/11.5 (28.6; P(>23.5) 81.7%; nH/nA 8/7) | 5.5/3.4 (8.9; P(>8.5) 52.3%; nH/nA 8/7) |
+| 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Leeds – Fulham | 5.5/4.4 (9.8; P(>9.5) 51.2%; nH/nA 7/8) | 14.9/11.5 (26.5; P(>23.5) 70.1%; nH/nA 7/8) | 4.4/3.7 (8.1; P(>8.5) 41.7%; nH/nA 7/8) |
+| 19.12.2026 | 19.12 18:00 | 19.12 15:00 | Man City – Hull | 6.4/4.2 (10.6; P(>9.5) 60.5%; nH/nA 8/7) | 15.5/10.8 (26.3; P(>23.5) 69.4%; nH/nA 8/7) | 5.3/3.6 (8.9; P(>8.5) 52.8%; nH/nA 8/7) |
+| 19.12.2026 | 19.12 20:30 | 19.12 17:30 | Liverpool – Spurs | 5.7/4.8 (10.5; P(>9.5) 59.2%; nH/nA 8/7) | 15.5/12.4 (27.8; P(>23.5) 78.0%; nH/nA 8/7) | 4.9/3.5 (8.4; P(>8.5) 45.6%; nH/nA 8/7) |
+| 20.12.2026 | 20.12 17:00 | 20.12 14:00 | Brighton – Ipswich | 5.2/4.4 (9.6; P(>9.5) 48.4%; nH/nA 7/8) | 16.9/11.0 (27.9; P(>23.5) 78.4%; nH/nA 7/8) | 5.5/3.2 (8.7; P(>8.5) 50.7%; nH/nA 7/8) |
+| 20.12.2026 | 20.12 17:00 | 20.12 14:00 | Nott'm Forest – Everton | 5.4/4.6 (10.0; P(>9.5) 53.3%; nH/nA 7/8) | 15.2/12.0 (27.2; P(>23.5) 74.9%; nH/nA 7/8) | 4.5/3.5 (8.0; P(>8.5) 40.7%; nH/nA 7/8) |
+| 20.12.2026 | 20.12 17:00 | 20.12 14:00 | Sunderland – Crystal Palace | 5.9/3.6 (9.5; P(>9.5) 47.1%; nH/nA 7/8) | 15.7/11.1 (26.8; P(>23.5) 72.4%; nH/nA 7/8) | 5.0/3.7 (8.7; P(>8.5) 50.1%; nH/nA 7/8) |
+| 20.12.2026 | 20.12 19:30 | 20.12 16:30 | Arsenal – Man Utd | 5.5/4.7 (10.2; P(>9.5) 55.7%; nH/nA 7/8) | 15.5/13.3 (28.8; P(>23.5) 82.7%; nH/nA 7/8) | 5.8/3.9 (9.7; P(>8.5) 63.2%; nH/nA 7/8) |
+| 21.12.2026 | 21.12 23:00 | 21.12 20:00 | Chelsea – Aston Villa | 5.7/4.3 (9.9; P(>9.5) 52.6%; nH/nA 8/7) | 16.0/13.1 (29.1; P(>23.5) 84.2%; nH/nA 8/7) | 5.4/4.3 (9.7; P(>8.5) 62.4%; nH/nA 8/7) |
 
 Saatler kaynak dosyanın sabit UTC+1 saatinden Türkiye ve İngiltere yerel saatlerine çevrilmiştir. Resmî fikstür değişiklikleri ayrıca kontrol edilmelidir.
 
@@ -43,27 +43,30 @@ Marjdan arındırılmış olasılık aynı bookmaker ve aynı çizgideki üst/al
 - Baseline karşılaştırması: baseline'ı geçemedi veya yeterli test örneği yok.
 - MAE / RMSE: 2.705 / 3.481
 - Lig ortalaması MAE / RMSE: 2.683 / 3.444
-- Brier / Log Loss: 0.2580 / 0.7094
+- Negatif binom Brier / Log Loss: 0.2580 / 0.7094
+- Poisson Brier / Log Loss: 0.2580 / 0.7093
 - Lig ortalaması Brier / Log Loss: 0.2546 / 0.7024
 - Gerçekleşen üst oranı / ortalama tahmin: 54.2% / 47.0%
 
 ### Şut
 - Geçerli geçmiş maç: 150 / 150
 - Zaman sıralı test maç sayısı: 120
-- Baseline karşılaştırması: lig ortalaması baseline'ını geçti.
+- Baseline karşılaştırması: baseline'ı geçemedi veya yeterli test örneği yok.
 - MAE / RMSE: 4.414 / 5.297
 - Lig ortalaması MAE / RMSE: 4.444 / 5.384
-- Brier / Log Loss: 0.1729 / 0.5287
+- Negatif binom Brier / Log Loss: 0.1729 / 0.5287
+- Poisson Brier / Log Loss: 0.1722 / 0.5270
 - Lig ortalaması Brier / Log Loss: 0.1757 / 0.5366
 - Gerçekleşen üst oranı / ortalama tahmin: 77.5% / 75.3%
 
 ### İsabetli şut
 - Geçerli geçmiş maç: 150 / 150
 - Zaman sıralı test maç sayısı: 120
-- Baseline karşılaştırması: lig ortalaması baseline'ını geçti.
+- Baseline karşılaştırması: baseline'ı geçemedi veya yeterli test örneği yok.
 - MAE / RMSE: 2.429 / 2.970
 - Lig ortalaması MAE / RMSE: 2.446 / 2.988
-- Brier / Log Loss: 0.2484 / 0.6899
+- Negatif binom Brier / Log Loss: 0.2484 / 0.6899
+- Poisson Brier / Log Loss: 0.2481 / 0.6892
 - Lig ortalaması Brier / Log Loss: 0.2502 / 0.6936
 - Gerçekleşen üst oranı / ortalama tahmin: 52.5% / 49.6%
 

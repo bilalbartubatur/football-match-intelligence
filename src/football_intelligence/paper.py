@@ -14,6 +14,7 @@ PAPER_COLUMNS = [
     "home_team",
     "away_team",
     "stat",
+    "model_version",
     "line",
     "predicted_home",
     "predicted_away",
@@ -56,8 +57,9 @@ def settle_predictions(
     settled_at_utc: str,
 ) -> pd.DataFrame:
     """Settle saved forecasts only when a completed source result is available."""
+    ledger = _complete_ledger(ledger)
     if ledger.empty or results.empty:
-        return ledger.copy()
+        return ledger
 
     source = results.copy()
     source["date"] = pd.to_datetime(source["date"], errors="coerce").dt.strftime("%Y-%m-%d")
@@ -100,7 +102,10 @@ def settle_predictions(
             actual_total > float(prediction["line"])
         )
         updated.at[index, "settled_at_utc"] = settled_at_utc
-    return updated[PAPER_COLUMNS]
+    return updated.drop_duplicates(
+        subset=["date", "home_team", "away_team", "stat", "line"],
+        keep="first",
+    )[PAPER_COLUMNS]
 
 
 def add_predictions(
@@ -152,6 +157,7 @@ def add_predictions(
                 "home_team": str(fixture.home),
                 "away_team": str(fixture.away),
                 "stat": stat,
+                "model_version": "venue-split-shrunk-nb-v1",
                 "line": line,
                 "predicted_home": forecast.home_mean,
                 "predicted_away": forecast.away_mean,
@@ -174,7 +180,10 @@ def add_predictions(
 
     if new_rows:
         updated = pd.concat([updated, pd.DataFrame(new_rows)], ignore_index=True)
-    return updated[PAPER_COLUMNS]
+    return updated.drop_duplicates(
+        subset=["date", "home_team", "away_team", "stat", "line"],
+        keep="first",
+    )[PAPER_COLUMNS]
 
 
 def summarize_paper(ledger: pd.DataFrame) -> dict:
@@ -182,7 +191,15 @@ def summarize_paper(ledger: pd.DataFrame) -> dict:
     summaries = {}
     if ledger.empty:
         return summaries
-    settled = ledger.dropna(subset=["actual_total", "over_result"])
+    settled = ledger.dropna(subset=[
+        "actual_total",
+        "over_result",
+        "predicted_total",
+        "over_probability",
+        "baseline_total",
+        "baseline_over_probability",
+        "poisson_over_probability",
+    ])
     for stat, rows in settled.groupby("stat"):
         if rows.empty:
             continue

@@ -63,5 +63,7 @@ def test_total_corner_odds_parser_ignores_other_corner_markets():
     }
     records = client.total_corner_odds("evt_test")
     assert len(records) == 2
+    with pytest.raises(ValueError, match="event ID"):
+        client.total_corner_odds("../invalid")
     assert {record["selection"] for record in records} == {"Over", "Under"}
     assert all(record["captured_at"] == "2026-12-19T10:00:00Z" for record in records)

@@ -5,9 +5,9 @@ import json
 import os
 import time
 import urllib.request
-from urllib.error import URLError
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from urllib.error import URLError
 from zoneinfo import ZoneInfo
 
 import pandas as pd

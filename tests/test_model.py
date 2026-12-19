@@ -58,6 +58,7 @@ def test_model_rejects_empty_training_history():
 
 def test_model_rejects_fractional_counts():
     frame = sample_history()
+    frame["home_corners"] = frame["home_corners"].astype(float)
     frame.loc[0, "home_corners"] = 4.5
     with pytest.raises(ValueError, match="integer counts"):
         HistoricalCornerModel().fit(frame)

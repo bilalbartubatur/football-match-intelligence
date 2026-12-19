@@ -17,11 +17,12 @@ permissions:
 
 concurrency:
   group: premier-league-daily-report
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   report:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +30,9 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install --upgrade pip
       - run: pip install .
-      - name: Build latest Premier League report from free public CSV data
+      - name: Build latest Premier League report
+        env:
+          UKODDS_API_KEY: ${{ secrets.UKODDS_API_KEY }}
         run: python scripts/daily_report.py
       - name: Publish report to repository
         run: |

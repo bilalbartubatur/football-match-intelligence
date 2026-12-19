@@ -1,6 +1,6 @@
 # Premier League — korner araştırma raporu
 
-Üretim zamanı (UTC): 2026-12-19 09:43
+Üretim zamanı (UTC): 2026-12-19 10:05
 Lig kapsamı: yalnızca Premier League, 2026/27 sezonu; sonraki 7 gün.
 Veri: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv) — ücretsiz, API anahtarsız.
 Geçerli geçmiş maç: 150 / ham sonuç satırı: 150.
@@ -38,9 +38,9 @@ Negatif binom aşırı yayılım parametresi (eğitim verisinden): 0.016.
 ## Geçmişe dönük zaman sıralı test
 
 - Test edilen maç: 120
-- Toplam korner MAE: 2.705
-- Toplam korner RMSE: 3.481
-- Lig ortalaması baseline MAE / RMSE: 2.683 / 3.444
+- Toplam korner MAE: nan
+- Toplam korner RMSE: nan
+- Lig ortalaması baseline MAE / RMSE: nan / nan
 - 9.5 üst Brier skoru: 0.2580 (düşük daha iyi)
 - 9.5 üst log loss: 0.7094 (düşük daha iyi)
 - Lig ortalaması baseline Brier / Log Loss: 0.2546 / 0.7024

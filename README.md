@@ -1,61 +1,70 @@
 # Football Match Intelligence
 
-A pre-match football statistics forecasting research bot. Version 0.1 starts with total-corners forecasts.
+A research-first, pre-match football statistics forecasting bot. Current scope is **the English Premier League only**, starting with total corners.
 
-## Scope and safeguards
-- Uses only matches dated strictly before the target fixture date.
-- Walk-forward evaluation is chronological, not a random split.
-- Fixtures on the same date are predicted as a batch so same-day results cannot leak.
-- Forecast quality is reported separately from betting profitability.
-- No automated betting, bookmaker account access, or guaranteed-profit claims.
-- Use only lawfully obtained, licensed data.
+## What it does today
+
+- Downloads the 2026/27 Premier League results and fixture CSVs from [open-matchday](https://github.com/oladeeayo/open-matchday).
+- Uses completed matches with valid corner counts; missing values are never treated as zero.
+- Predicts home, away and total corners using venue-split team attack/defence rates.
+- Shrinks small team samples towards league averages and gives more weight to recent matches.
+- Estimates negative-binomial overdispersion from the training window only.
+- Runs chronological walk-forward evaluation; all matches on a date are forecast from strictly earlier dates.
+- Reports MAE, RMSE, Brier score and log loss separately from betting profitability.
+
+## Data and limitations
+
+The current source is a free, daily-refreshed compilation of public feeds. Its README describes a merge of fixture/result providers and FotMob corner statistics. It is not an official Premier League feed, does not update live, and has no odds, lineups, injuries, xG or possession/passing data. The source uses a fixed CET-1 kickoff-time convention; verify kickoff times against the official Premier League schedule.
+
+The source is offered for informational, non-commercial use with attribution. Review its current terms before redistribution or any commercial use. Do not commit proprietary provider data.
 
 ## Setup
+
 Requires Python 3.11 or newer.
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install -e ".[dev]"
 pytest
 ```
 
-## Data format
-Create `data/matches.csv` with these columns:
+## Local commands
+
+Create a CSV with one row per completed match and columns:
 
 ```csv
 date,home_team,away_team,home_corners,away_corners
 2024-08-16,Manchester United,Fulham,4,8
 ```
 
-Use one row per completed match. The date must be the fixture date. Do not include live or post-match information in pre-match features. Do not commit proprietary provider data to this public repository.
+Evaluate with a time-ordered expanding window:
 
-## Run an evaluation
 ```bash
 football-intelligence evaluate data/matches.csv --min-history 30 --line 9.5 --output evaluation.csv
 ```
 
-This writes one out-of-sample prediction per eligible fixture to `evaluation.csv` and prints MAE/RMSE for total corners.
+Forecast a future fixture:
 
-## Forecast a future fixture
 ```bash
 football-intelligence predict data/matches.csv --home "Arsenal" --away "Chelsea" --date 2025-01-01
 ```
 
-The forecast uses only records dated before the supplied date. The output includes expected home, away and total corners plus provisional over probabilities for 8.5, 9.5 and 10.5.
+## Model safeguards
 
-## Model status
-The baseline uses shrunk home/away team corner-for and corner-against averages and a provisional negative-binomial count distribution. Its dispersion parameter is currently a starting assumption, not an empirically fitted value. It must be tuned using training data only and compared against simple baselines before drawing conclusions.
-
-## Evaluation principles
-- Count forecasts: MAE and RMSE.
-- Probability forecasts: Brier score, log loss and calibration.
-- Betting research (future separate layer): remove bookmaker margin, compare with closing lines, track expected value, drawdown and uncertainty. ROI alone is insufficient.
-- Never use random cross-validation for time-dependent match data.
+- The current model is a recency-weighted, venue-split team-rate baseline with shrinkage and a fitted negative-binomial dispersion parameter.
+- Fitted parameters use only the training window. No same-day result leakage is allowed.
+- A displayed probability is a model estimate, not a guarantee or a validated betting edge.
+- The same-season walk-forward report is diagnostic only; independent season validation and forward paper tracking are required.
+- A market price is not a value bet unless the model is calibrated and the offered price exceeds a conservative fair-price threshold after uncertainty and bookmaker margin are considered.
+- No automated betting or bookmaker account actions.
 
 ## Roadmap
-1. Validate data and the leakage-safe walk-forward baseline.
-2. Fit count-distribution parameters inside each training window.
-3. Add team shots after the corners baseline is properly evaluated.
-4. Add tactical style, matchup, lineup, rest and weather features only when timestamped pre-match data is available.
-5. Add a separate odds/market evaluation layer.
+
+1. Validate and monitor the source feed, team names, fixture completeness and statistic coverage.
+2. Compare the current corner model with league-average and Poisson baselines using walk-forward tests.
+3. Add probability calibration and uncertainty intervals only after enough out-of-sample data exists.
+4. Add team shots and shots on target using their own count models and coverage checks.
+5. Add possession and passes only when a lawful, timestamped pre-match source is available.
+6. Integrate real bookmaker odds only through a stable, permitted feed; never fabricate missing prices.
+7. Track odds snapshots, de-vig probabilities, closing-line value and paper-trading performance separately from forecast accuracy.

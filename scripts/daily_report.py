@@ -414,6 +414,8 @@ def main() -> None:
                 and result.get("rmse_total", float("inf")) < result.get("baseline_rmse_total", float("-inf"))
                 and result.get("brier_over", float("inf")) < result.get("baseline_brier_over", float("-inf"))
                 and result.get("log_loss_over", float("inf")) < result.get("baseline_log_loss_over", float("-inf"))
+                and result.get("brier_over", float("inf")) < result.get("poisson_brier_over", float("-inf"))
+                and result.get("log_loss_over", float("inf")) < result.get("poisson_log_loss_over", float("-inf"))
             )
             status = "lig ortalaması baseline'ını geçti" if model_beats_baseline else "baseline'ı geçemedi veya yeterli test örneği yok"
             lines.append(f"- Baseline karşılaştırması: {status}.")

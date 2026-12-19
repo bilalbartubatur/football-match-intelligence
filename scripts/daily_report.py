@@ -15,6 +15,7 @@ RESULTS_URL = f"{BASE}/results_2627.csv"
 FIXTURES_URL = f"{BASE}/fixtures_2627.csv"
 OUT = Path("reports/latest.md")
 MIN_HISTORY = 30
+LOOKAHEAD_DAYS = 7
 
 
 def read_csv(url: str) -> pd.DataFrame:
@@ -38,6 +39,8 @@ def main() -> None:
     if missing_fixtures:
         raise ValueError(f"Upstream fixtures missing columns: {sorted(missing_fixtures)}")
 
+    report_date = pd.Timestamp(datetime.now(UTC)).normalize()
+    report_end = report_date + pd.Timedelta(days=LOOKAHEAD_DAYS)
     total_result_rows = len(raw_results)
     results = raw_results.dropna(
         subset=["date", "home", "away", "home_corners", "away_corners"]
@@ -53,7 +56,7 @@ def main() -> None:
         & (results.away_corners.mod(1) == 0)
     ]
     results = results.drop_duplicates(subset=["date", "home", "away"])
-    results = results[results.date < pd.Timestamp(datetime.now(UTC)).normalize()]
+    results = results[results.date < report_date]
     if len(results) < MIN_HISTORY:
         raise RuntimeError(
             f"Only {len(results)} usable completed matches; need at least {MIN_HISTORY}."
@@ -65,9 +68,13 @@ def main() -> None:
 
     fixtures["date"] = pd.to_datetime(fixtures["date"], utc=True, errors="coerce")
     fixtures = fixtures.dropna(subset=["date", "home", "away"]).copy()
-    fixtures = fixtures[fixtures.date >= pd.Timestamp(datetime.now(UTC)).normalize()]
+    fixtures = fixtures[
+        (fixtures.date >= report_date) & (fixtures.date <= report_end)
+    ]
     fixtures = fixtures.drop_duplicates(subset=["date", "home", "away"])
-    fixtures = fixtures.sort_values(["date", "time"] if "time" in fixtures else ["date"])
+    fixtures = fixtures.sort_values(
+        ["date", "time"] if "time" in fixtures else ["date"]
+    )
 
     known_teams = set(history.home_team) | set(history.away_team)
     fixture_teams = set(fixtures.home) | set(fixtures.away)
@@ -95,7 +102,7 @@ def main() -> None:
         "# Premier League — korner araştırma raporu",
         "",
         f"Üretim zamanı (UTC): {datetime.now(UTC):%Y-%m-%d %H:%M}",
-        "Lig kapsamı: yalnızca Premier League, 2026/27 sezonu.",
+        f"Lig kapsamı: yalnızca Premier League, 2026/27 sezonu; sonraki {LOOKAHEAD_DAYS} gün.",
         f"Veri: [open-matchday]({RESULTS_URL}) — ücretsiz, API anahtarsız.",
         f"Geçerli geçmiş maç: {len(history)} / ham sonuç satırı: {total_result_rows}.",
         f"Kaynak dağılımı: {source_text}.",
@@ -106,10 +113,10 @@ def main() -> None:
     ]
 
     if fixtures.empty:
-        lines.append("Bugün veya ileri tarihli fikstür bulunamadı.")
+        lines.append(f"Önümüzdeki {LOOKAHEAD_DAYS} gün için fikstür bulunamadı.")
     else:
         lines += [
-            "## Fikstür tahminleri",
+            "## Önümüzdeki 7 günün fikstür tahminleri",
             "",
             "| Tarih | Saat* | Maç | Ev korner | Dep korner | Toplam | 8.5 Üst | 9.5 Üst | 10.5 Üst | 9.5 adil oran** |",
             "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|",

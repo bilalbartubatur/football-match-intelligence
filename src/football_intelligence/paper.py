@@ -40,6 +40,9 @@ def _complete_ledger(ledger: pd.DataFrame) -> pd.DataFrame:
     for column in PAPER_COLUMNS:
         if column not in completed:
             completed[column] = pd.NA
+    completed["model_version"] = completed["model_version"].fillna(
+        "venue-split-shrunk-nb-v1"
+    )
     return completed[PAPER_COLUMNS].copy()
 
 

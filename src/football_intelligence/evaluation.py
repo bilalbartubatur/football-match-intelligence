@@ -1,11 +1,13 @@
 import pandas as pd
 
-from .metrics import mae, rmse
+from .metrics import brier_score, log_loss, mae, rmse
 from .model import HistoricalCornerModel
 
 
 def walk_forward(frame: pd.DataFrame, min_history: int = 30, line: float = 9.5):
     """Predict each date as a batch using strictly earlier dates only."""
+    if min_history < 1:
+        raise ValueError("min_history must be at least 1")
     rows = []
     dates = sorted(frame["date"].drop_duplicates())
     for date in dates:
@@ -26,6 +28,8 @@ def walk_forward(frame: pd.DataFrame, min_history: int = 30, line: float = 9.5):
                 "over_line": line,
                 "over_probability": forecast.over_probabilities[line],
                 "over_result": float(actual_total > line),
+                "training_matches": len(history),
+                "fitted_dispersion": forecast.dispersion,
             })
     return pd.DataFrame(rows)
 
@@ -35,6 +39,14 @@ def summarize(results: pd.DataFrame) -> dict:
         return {"matches_evaluated": 0}
     return {
         "matches_evaluated": len(results),
-        "mae_total_corners": mae(results.actual_total_corners, results.predicted_total_corners),
-        "rmse_total_corners": rmse(results.actual_total_corners, results.predicted_total_corners),
+        "mae_total_corners": mae(
+            results.actual_total_corners, results.predicted_total_corners
+        ),
+        "rmse_total_corners": rmse(
+            results.actual_total_corners, results.predicted_total_corners
+        ),
+        "brier_over": brier_score(results.over_result, results.over_probability),
+        "log_loss_over": log_loss(results.over_result, results.over_probability),
+        "observed_over_rate": float(results.over_result.mean()),
+        "mean_predicted_over_probability": float(results.over_probability.mean()),
     }

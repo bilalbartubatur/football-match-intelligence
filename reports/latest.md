@@ -1,6 +1,6 @@
 # Premier League — maç istatistikleri araştırma raporu
 
-Üretim zamanı: 2026-12-19 10:15 UTC
+Üretim zamanı: 2026-12-19 10:16 UTC
 Kapsam: yalnızca Premier League 2026/27; üretim anından sonraki 7 gün.
 Sonuç verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv)
 Fikstür verisi: [open-matchday](https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/fixtures_2627.csv)
